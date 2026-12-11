@@ -50,7 +50,7 @@ class Part:
     def label(self, p, text, anchor='start'):
         self.labels.append((p, text, anchor))
 
-    def extrude(self, loops2d, origin, U, V, W, length):
+    def extrude(self, loops2d, origin, U, V, W, length, caps=(True, True)):
         """Profile drawn in (u, v), swept along W for `length`. loops2d[0] is the outline, the rest are holes."""
         P = lambda u, v, w: add(add(add(origin, mul(U, u)), mul(V, v)), mul(W, w))
         fixed = []
@@ -59,8 +59,10 @@ class Part:
             if (area > 0) != (i == 0):
                 loop = loop[::-1]          # outline counter-clockwise, holes clockwise
             fixed.append(loop)
-        self.face([[P(u, v, 0) for u, v in l] for l in fixed], mul(W, -1))
-        self.face([[P(u, v, length) for u, v in l] for l in fixed], W)
+        if caps[0]:
+            self.face([[P(u, v, 0) for u, v in l] for l in fixed], mul(W, -1))
+        if caps[1]:
+            self.face([[P(u, v, length) for u, v in l] for l in fixed], W)
         for loop in fixed:
             for k in range(len(loop)):
                 (u0, v0), (u1, v1) = loop[k], loop[(k + 1) % len(loop)]
@@ -80,7 +82,8 @@ class Part:
                 p0, p1 = 2 * math.pi * j / ring, 2 * math.pi * (j + 1) / ring
                 pm, tm = (p0 + p1) / 2, (t0 + t1) / 2
                 self.face([[pt(t0, p0, r_out), pt(t1, p0, r_out), pt(t1, p1, r_out), pt(t0, p1, r_out)]], nrm(tm, pm))
-                self.face([[pt(t0, p0, r_in), pt(t1, p0, r_in), pt(t1, p1, r_in), pt(t0, p1, r_in)]], mul(nrm(tm, pm), -1))
+                if r_in:
+                    self.face([[pt(t0, p0, r_in), pt(t1, p0, r_in), pt(t1, p1, r_in), pt(t0, p1, r_in)]], mul(nrm(tm, pm), -1))
         return self
 
 

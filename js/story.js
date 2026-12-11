@@ -23,7 +23,8 @@
         return { el: g, draw: g.hasAttribute('data-draw'), a: num(g, 'a', 0), w: num(g, 'w', 1), dx: num(g, 'dx', 0), dy: num(g, 'dy', 0),
           oa: num(g, 'oa', 9), ow: num(g, 'ow', 1), odx: num(g, 'odx', 0), ody: num(g, 'ody', 0) };
       }),
-      items: $$('[data-at]', el)
+      items: $$('[data-at]', el),
+      caps: $$('[data-from]', el)
     };
   });
 
@@ -46,6 +47,8 @@
       pt.el.style.opacity = Math.min(1, e * 1.25) * (1 - o);
     });
     sc.items.forEach(function (li) { li.classList.toggle('is-on', p >= +li.dataset.at); });
+    // scenes with two captions (pipe, then fittings) swap them partway through
+    sc.caps.forEach(function (c) { c.classList.toggle('is-on', p >= +c.dataset.from && (p < +c.dataset.to || +c.dataset.to >= 1)); });
     sc.el.classList.toggle('is-done', p > 0.97);
   }
 

@@ -220,6 +220,7 @@ em .hc { color: color-mix(in srgb, #fff2d0 calc(var(--h) * 100%), var(--hot)); }
 .scene__cap { grid-area: 1 / 1; display: grid; gap: 18px; align-content: center; max-width: 420px; opacity: 0; transform: translateY(24px); visibility: hidden; transition: opacity .5s, transform .6s var(--e), visibility 0s .6s; }
 .scene__cap.is-on { opacity: 1; transform: none; visibility: visible; transition: opacity .5s, transform .6s var(--e); }
 .scene__no { color: var(--hot); }
+.scene__note { font-size: 18px; line-height: 1.45; color: var(--gold-lt); max-width: 34ch; }
 .scene__cap h2 { font-size: clamp(40px, 4.6vw, 76px); }
 .scene__cap h2 small { display: block; margin-top: 12px; font: 600 clamp(18px, 1.6vw, 24px) var(--head); letter-spacing: .1em; color: var(--gold-lt); }
 .scene__items { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; border-top: 1px solid var(--line); }

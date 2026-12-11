@@ -6,7 +6,7 @@ over (oa, ow) toward `away`. js/story.js sets every part's position from the
 scroll position, so scrolling back up takes the assembly apart again.
 """
 import html, math, random
-from iso import Part, render, offset, floor_at, add, circle, rect, hexagon, angle_profile, channel_profile
+from iso import Part, render, offset, floor_at, add, norm as norm3, cross as cross3, circle, rect, hexagon, angle_profile, channel_profile
 
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 NX, NY, NZ = (-1, 0, 0), (0, -1, 0), (0, 0, -1)
@@ -63,67 +63,81 @@ class Scene:
 
 
 # ── 1+2 · one pipe all the way: round, square and hexagonal arrive; the round pipe stays,
-#            and the fittings go onto it: a tee, an elbow and riser, a flange pair, then the nut-bolts ──
+#            and the fittings go onto it: a tee, an elbow and riser, a flange pair, then the nut-bolts.
+# Parts are separate layers, stacked far to near (the camera looks from the -x side), so nothing
+# nearer is ever painted over by something behind it.
 def pipes_and_fittings():
     P = 0.42                                   # the pipe phase is the first 42% of the scroll
     F = lambda a: round(P + a * (1 - P), 3)    # fittings phase times, from 0..1 into the rest
+    W = lambda w: round(w * (1 - P), 3)
     s = Scene('pipe', 600, [('pipe', [0.06, 0.16, 0.26], 0, P), ('fittings', [F(.12), F(.32), F(.56), F(.84)], P, 1)])
-    run = pipe_x(Part(), -520, 330, open0=True, open1=True)
-    s.add(run, 0.02, 0.1, (-1500, 0, 0))
-    lbl = Part(); lbl.label((-560, -70, 0), 'Round', 'end')
-    s.add(lbl, 0.02, 0.1, (-1500, 0, 0), out=(0.33, 0.06, (0, 0, 0)))
-    for i, (name, outer, inner) in enumerate([('Square', rect(88, 88), rect(74, 74)), ('Hexagonal', hexagon(52), hexagon(44))]):
-        y = -210 - i * 210
-        p = Part().extrude([outer, inner], (-520, y, 0), Z, Y, X, 850)
-        p.label((-560, y - 75, 0), name, 'end')
-        s.add(p, round(0.12 + i * 0.1, 2), 0.1, (-1500, 0, 0), out=(0.33, 0.08, (1700, 0, 0)))
+    IN = (-1500, 0, 0)
 
-    # tee: a sleeve round the pipe and a branch that sits on it in a proper saddle
-    tee = Part()
-    tee.extrude([circle(55)], (-62, 0, 0), Z, Y, X, 124, caps=(False, False))
-    for x, nn in ((-62, NX), (62, X)):              # rims only: the pipe shows through the middle
-        tee.face([[(x, v, u) for u, v in circle(55)], [(x, v, u) for u, v in circle(R_OUT)][::-1]], nn)
-    rb, top, n = 52, 190, 36
-    for j in range(n):
-        f0, f1 = 2 * math.pi * j / n, 2 * math.pi * (j + 1) / n
-        q = lambda f, yy: (rb * math.cos(f), yy, rb * math.sin(f))
-        y0 = lambda f: math.sqrt(max(0.0, 55 ** 2 - (rb * math.sin(f)) ** 2))
-        fm = (f0 + f1) / 2
-        tee.face([[q(f0, y0(f0)), q(f1, y0(f1)), q(f1, top), q(f0, top)]], (math.cos(fm), 0, math.sin(fm)))
-    tee.face([[(rb * math.cos(f), top, rb * math.sin(f)) for f in [2 * math.pi * k / 40 for k in range(40)]],
-              [(R_IN * math.cos(f), top, R_IN * math.sin(f)) for f in [2 * math.pi * k / 40 for k in range(40)]][::-1]], Y)
-    tee.face([[(R_IN * math.cos(f), top, R_IN * math.sin(f)) for f in [2 * math.pi * k / 40 for k in range(40)]]], Y, cls='h')
-    tee.label((0, 250, 0), 'Tee', 'middle')
-    s.add(tee, F(0.04), F(0.16) - F(0), (0, 700, 0))
-
-    # elbow and riser: the same pipe size, so the bend runs on smoothly from the pipe
+    # the pipe, cut where fittings will join so each piece can sit in the right layer
     elbow = Part().elbow((330, 110, 0), NY, X, 110, R_OUT, None, 0, math.pi / 2, seg=24, ring=32)
     pipe_y(elbow, 110, 380, x=440)
     elbow.label((300, 210, 0), 'Elbow', 'end')
-    s.add(elbow, F(0.24), F(0.16) - F(0), (900, 0, 0))
+    right = pipe_x(Part(), 62, 330, open1=True)
+    mid = pipe_x(Part(), -62, 62)
+    left = pipe_x(Part(), -520, -62, open0=True)
+
+    # tee: a sleeve over the pipe, and the branch seated on it in a saddle
+    tee = Part()
+    rs, rb, top = 54, 48, 200
+    tee.extrude([circle(rs, 48)], (-64, 0, 0), Z, Y, X, 128, caps=(False, False), step=8)
+    for x, nn in ((-64, NX), (64, X)):
+        tee.face([[(x, v, u) for u, v in circle(rs, 48)], [(x, v, u) for u, v in circle(R_OUT, 48)][::-1]], nn)
+    n = 48
+    for j in range(n):
+        f0, f1 = 2 * math.pi * j / n, 2 * math.pi * (j + 1) / n
+        base = lambda f: math.sqrt(max(0.0, rs ** 2 - (rb * math.sin(f)) ** 2))
+        for k in range(8):                       # in short rings, so the branch sorts cleanly against the sleeve
+            ya = lambda f: base(f) + (top - base(f)) * k / 8
+            yb = lambda f: base(f) + (top - base(f)) * (k + 1) / 8
+            q = lambda f, yy: (rb * math.cos(f), yy, rb * math.sin(f))
+            fm = (f0 + f1) / 2
+            tee.face([[q(f0, ya(f0)), q(f1, ya(f1)), q(f1, yb(f1)), q(f0, yb(f0))]], (math.cos(fm), 0, math.sin(fm)))
+    ring = [2 * math.pi * k / 48 for k in range(48)]
+    tee.face([[(rb * math.cos(f), top, rb * math.sin(f)) for f in ring], [(R_IN * math.cos(f), top, R_IN * math.sin(f)) for f in ring][::-1]], Y)
+    tee.face([[(R_IN * math.cos(f), top, R_IN * math.sin(f)) for f in ring]], Y, cls='h')
+    tee.label((0, 262, 0), 'Tee', 'middle')
 
     # flange pair: one welded on our pipe, the other on the next length coming in
     fl_a = Part()
-    fl_a.extrude([circle(104)], (-520, 0, 0), Z, Y, NX, 24)
-    fl_a.extrude([circle(60)], (-520, 0, 0), Z, Y, X, 60, caps=(False, False))
-    s.add(fl_a, F(0.42), F(0.12) - F(0), (-700, 0, 0))
+    fl_a.extrude([circle(60, 48)], (-460, 0, 0), Z, Y, NX, 60, caps=(False, False))
+    fl_a.extrude([circle(104, 56)], (-520, 0, 0), Z, Y, NX, 24, caps=(False, True))
     fl_b = Part()
-    fl_b.extrude([circle(60)], (-572, 0, 0), Z, Y, NX, 56, caps=(False, False))
-    fl_b.extrude([circle(104)], (-548, 0, 0), Z, Y, NX, 24)
+    fl_b.extrude([circle(104, 56)], (-548, 0, 0), Z, Y, NX, 24, caps=(False, True))
+    fl_b.extrude([circle(60, 48)], (-572, 0, 0), Z, Y, NX, 56, caps=(False, False))
     pipe_x(fl_b, -860, -628, open0=True)
     fl_b.label((-560, 150, 0), 'Flange', 'middle')
-    s.add(fl_b, F(0.5), F(0.14) - F(0), (-900, 0, 0))
 
-    # nut-bolts: studs go through both flanges, nuts run down and tighten against the face
+    # nut-bolts: only what stands proud of the near flange face is drawn; the rest is inside the flanges
     bolts, nuts = Part(), Part()
     for k in range(8):
         t = 2 * math.pi * k / 8 + math.pi / 8
         y, z = 80 * math.cos(t), 80 * math.sin(t)
-        bolts.extrude([circle(8, 14)], (-604, y, z), Z, Y, X, 60, caps=(True, False))
-        hex_nut(nuts, -592, -572, y, z)
-    s.add(bolts, F(0.64), F(0.12) - F(0), (-160, 0, 0))
+        bolts.extrude([circle(8, 14)], (-608, y, z), Z, Y, X, 36, caps=(True, False))
+        hex_nut(nuts, -594, -572, y, z)
     nuts.label((-600, -150, 0), 'Nut-Bolt', 'middle')
-    s.add(nuts, F(0.78), F(0.14) - F(0), (-200, 0, 0))
+
+    # far to near
+    s.add(elbow, F(0.24), W(0.16), (900, 0, 0))
+    s.add(right, 0.02, 0.1, IN)
+    s.add(mid, 0.02, 0.1, IN)
+    s.add(tee, F(0.04), W(0.16), (0, 700, 0))
+    s.add(left, 0.02, 0.1, IN)
+    lbl = Part(); lbl.label((-560, -70, 0), 'Round', 'end')
+    s.add(lbl, 0.02, 0.1, IN, out=(0.33, 0.06, (0, 0, 0)))
+    for i, (name, outer, inner) in enumerate([('Square', rect(88, 88), rect(74, 74)), ('Hexagonal', hexagon(52), hexagon(44))]):
+        y = -210 - i * 210
+        p = Part().extrude([outer, inner], (-520, y, 0), Z, Y, X, 850)
+        p.label((-560, y - 75, 0), name, 'end')
+        s.add(p, round(0.12 + i * 0.1, 2), 0.1, IN, out=(0.33, 0.08, (1700, 0, 0)))
+    s.add(fl_a, F(0.42), W(0.12), (-700, 0, 0))
+    s.add(fl_b, F(0.5), W(0.14), (-900, 0, 0))
+    s.add(bolts, F(0.64), W(0.12), (-160, 0, 0))
+    s.add(nuts, F(0.78), W(0.14), (-200, 0, 0))
     return s
 
 
@@ -142,23 +156,36 @@ def angles():
         p = Part().extrude([prof], (0, y, -40), Z, Y, X, L)
         p.label((-30, y - 40, 0), name, 'end')
         s.add(p, round(0.04 + i * 0.13, 2), 0.12, (-1500, 0, 0), out=(0.6, 0.1, (1600, 0, 0)))
-    # then the same sections at work: a pipe rack. Each piece is named as it goes in
-    posts = Part()
-    for x in (-230, 190):
-        posts.extrude([angle_profile(70, 70, 9)], (x, -80, -35), X, Z, Y, 420)
-    posts.label((-300, 60, 60), 'Angle posts', 'end')
-    s.add(posts, 0.68, 0.08, (0, -700, 0))
-    brace = Part().extrude([angle_profile(60, 45, 8)], (-230, 80, -30), Z, Y, X, 490)
-    brace.label((330, 110, -20), 'Angle brace', 'start')
-    s.add(brace, 0.75, 0.08, (900, 0, 0))
-    beam = Part().extrude([channel_profile(110, 55, 9)], (-280, 340, -30), Z, Y, X, 600)
-    beam.label((-330, 440, 40), 'Channel beam', 'end')
-    s.add(beam, 0.82, 0.08, (0, 600, 0))
-    pipe = pipe_x(Part(), -220, 220, open1=True)
-    pipe.faces = [([[(pt[2], pt[1] + 500, pt[0]) for pt in loop] for loop in loops], (nn[2], nn[1], nn[0]), c) for loops, nn, c in pipe.faces]
-    pipe.label((60, 640, 0), 'Pipe line on top', 'start')
-    s.add(pipe, 0.89, 0.08, (900, 0, 0))
-    s.phases = [('angles', [0.08, 0.21, 0.34, 0.47], 0, 1)]
+    # then what they are for: a pipe rack. Two channel portal frames, angle ties between them,
+    # angle knee braces in each frame, and pipes laid across the beams. Stacked far to near.
+    def frame(z):
+        f = Part()
+        for x in (-280, 220):                                     # channel columns
+            f.extrude([channel_profile(120, 60, 9)], (x, 0, z), X, Z, Y, 400)
+        f.extrude([channel_profile(110, 55, 9)], (-300, 400, z), Z, Y, X, 600)   # channel beam
+        for x0, sgn in ((-220, 1), (220, -1)):                    # knee braces
+            d = norm3((sgn * 110, 110, 0))
+            f.extrude([angle_profile(36, 36, 5)], (x0, 290, z + 20), Z, cross3(d, Z), d, 155)
+        return f
+    far, near = frame(-190), frame(150)
+    ties = Part()
+    for x in (-250, 250):
+        ties.extrude([angle_profile(55, 40, 6)], (x, 210, -190), X, Y, Z, 400)
+    pipes = Part()
+    for x, r in ((-170, 40), (-40, 40), (100, 52)):
+        line = pipe_x(Part(), -260, 260, ro=r, ri=r - 7, open1=True)
+        for loops, nn, c in line.faces:                           # turn it to run across the beams, along z
+            pipes.face([[(x + q[2], 510 + r + q[1], q[0] - 20) for q in loop] for loop in loops], (nn[2], nn[1], nn[0]), c)
+    near.label((-330, 140, 160), 'Channel columns', 'end')
+    near.label((330, 470, 160), 'Channel beam', 'start')
+    ties.label((330, 250, 260), 'Angle ties & braces', 'start')
+    pipes.label((-120, 760, -260), 'Your pipe lines', 'start')
+    s.add(far, 0.66, 0.08, (0, -800, 0))
+    s.add(ties, 0.73, 0.08, (0, 0, -900))
+    s.add(near, 0.8, 0.08, (0, -800, 0))
+    s.add(pipes, 0.88, 0.09, (0, 0, 1200))
+    s.phases = [('angles', [0.08, 0.21, 0.34, 0.47], 0, 0.62),
+                ('angles', [0, 0, 0, 0], 0.62, 1, 'In use: they frame the pipe rack that carries your lines.')]
     return s
 
 

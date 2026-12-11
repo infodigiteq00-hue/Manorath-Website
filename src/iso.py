@@ -50,7 +50,7 @@ class Part:
     def label(self, p, text, anchor='start'):
         self.labels.append((p, text, anchor))
 
-    def extrude(self, loops2d, origin, U, V, W, length, caps=(True, True)):
+    def extrude(self, loops2d, origin, U, V, W, length, caps=(True, True), step=None):
         """Profile drawn in (u, v), swept along W for `length`. loops2d[0] is the outline, the rest are holes."""
         P = lambda u, v, w: add(add(add(origin, mul(U, u)), mul(V, v)), mul(W, w))
         fixed = []
@@ -67,7 +67,11 @@ class Part:
             for k in range(len(loop)):
                 (u0, v0), (u1, v1) = loop[k], loop[(k + 1) % len(loop)]
                 n = add(mul(U, v1 - v0), mul(V, -(u1 - u0)))
-                self.face([[P(u0, v0, 0), P(u1, v1, 0), P(u1, v1, length), P(u0, v0, length)]], n)
+                # long walls are cut into short pieces so they sort correctly against parts crossing them
+                cuts = max(1, int(length / step)) if step else 1
+                for c in range(cuts):
+                    w0, w1 = length * c / cuts, length * (c + 1) / cuts
+                    self.face([[P(u0, v0, w0), P(u1, v1, w0), P(u1, v1, w1), P(u0, v0, w1)]], n)
         return self
 
     def elbow(self, center, A, B, R, r_out, r_in, a0, a1, seg=18, ring=28):

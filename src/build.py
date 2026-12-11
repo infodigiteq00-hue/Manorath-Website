@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 from data import PORTFOLIOS, STEPS  # noqa: E402
 from story import SCENES, routes  # noqa: E402
 
-V = '63'   # cache-busting version for css/js: bump after changing them
+V = '64'   # cache-busting version for css/js: bump after changing them
 E = html.escape
 ARR = '<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
 SS, MS = PORTFOLIOS['ss']['groups'], PORTFOLIOS['ms']['groups']
@@ -45,28 +45,31 @@ def ticker():
 
 def story():
     groups = {g[0]: (g, m) for g, m in zip(SS, MS)}
-    out, n = [], 0
+    out, n, seen = [], 0, set()
     for make in SCENES:
         scene = make()
         vb, parts = scene.html()
-        caps, anchors = [], []
-        for key, ats, p0, p1 in scene.phases:
-            n += 1
+        caps, spans = [], {}
+        for key, ats, p0, p1, *note in scene.phases:
+            if key not in seen:
+                seen.add(key); n += 1
+            lo, hi = spans.get(key, (p0, p1))
+            spans[key] = (min(lo, p0), max(hi, p1))
             (_, t_ss, it_ss), (_, t_ms, it_ms) = groups[key]
             title = both(t_ss, t_ms)
             if key == 'fittings':
                 title = f'We also supply pipe fittings<small>{both(t_ss, t_ms)}</small>'
             items = ''.join(f'<li data-at="{at}">{both(a, b)}</li>' for a, b, at in zip(it_ss, it_ms, ats))
+            note_html = f'<p class="scene__note">{E(note[0])}</p>' if note else ''
             caps.append(f'''
         <div class="scene__cap" data-from="{p0}" data-to="{p1}">
           <p class="scene__no mono">0{n} / 0{len(SS)} · {E(KICKERS[key])}</p>
-          <h2>{title}</h2>
+          <h2>{title}</h2>{note_html}
           <ul class="scene__items">{items}</ul>
         </div>''')
-            anchors.append(f'<i class="scene__anchor" id="p-{key}" style="top:{p0 * 100:.0f}%;height:{(p1 - p0) * 100:.0f}%"></i>')
         out.append(f'''
     <section class="scene scene--{scene.key}" data-scene style="--h:{scene.height}">
-      {''.join(anchors)}
+      {''.join(f'<i class="scene__anchor" id="p-{k}" style="top:{a * 100:.0f}%;height:{(b - a) * 100:.0f}%"></i>' for k, (a, b) in spans.items())}
       <div class="scene__stage">
         <div class="scene__caps">{''.join(caps)}
         </div>

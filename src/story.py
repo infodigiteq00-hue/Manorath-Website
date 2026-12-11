@@ -185,7 +185,7 @@ def angles():
     s.add(near, 0.8, 0.08, (0, -800, 0))
     s.add(pipes, 0.88, 0.09, (0, 0, 1200))
     s.phases = [('angles', [0.08, 0.21, 0.34, 0.47], 0, 0.62),
-                ('angles', [0, 0, 0, 0], 0.62, 1, 'In use: they frame the pipe rack that carries your lines.')]
+                ('angles', [0, 0, 0, 0], 0.62, 1)]
     return s
 
 

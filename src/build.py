@@ -14,10 +14,18 @@ sys.path.insert(0, HERE)
 from data import PORTFOLIOS, STEPS  # noqa: E402
 from story import SCENES, routes  # noqa: E402
 
-V = '64'   # cache-busting version for css/js: bump after changing them
+V = '65'   # cache-busting version for css/js: bump after changing them
 E = html.escape
 ARR = '<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
 SS, MS = PORTFOLIOS['ss']['groups'], PORTFOLIOS['ms']['groups']
+# a line at the bottom of each scene: how these products work together on a site
+USED = {
+    'pipe': 'Pipes carry the line: round for flow, square and hexagonal for frames and fabrication.',
+    'fittings': 'Pipe + elbow + tee + flange + nut-bolts = one complete, sealed pipe line.',
+    'angles': 'Angles and channels frame the pipe rack that carries your lines.',
+    'sheets': 'Sheets and plates clad and line; chequered plate for walkways, perforated sheet for screens and vents.',
+    'bars': 'Bars are machined into shafts, pins and fasteners that hold everything together.',
+}
 KICKERS = {
     'pipe': 'It starts with the pipe',
     'fittings': 'Pipes need fittings',
@@ -67,6 +75,7 @@ def story():
           <h2>{title}</h2>{note_html}
           <ul class="scene__items">{items}</ul>
         </div>''')
+        used = ''.join(f'<p class="scene__used" data-from="{a}" data-to="{b}"><b class="mono">Used together</b>{E(USED[k])}</p>' for k, (a, b) in spans.items())
         out.append(f'''
     <section class="scene scene--{scene.key}" data-scene style="--h:{scene.height}">
       {''.join(f'<i class="scene__anchor" id="p-{k}" style="top:{a * 100:.0f}%;height:{(b - a) * 100:.0f}%"></i>' for k, (a, b) in spans.items())}
@@ -74,6 +83,7 @@ def story():
         <div class="scene__caps">{''.join(caps)}
         </div>
         <div class="scene__art" data-vb="{vb[2]:.0f} {vb[3]:.0f}">{parts}</div>
+        {used}
       </div>
     </section>''')
     return ''.join(out)

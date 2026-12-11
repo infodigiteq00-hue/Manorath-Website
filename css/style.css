@@ -228,6 +228,9 @@ em .hc { color: color-mix(in srgb, #fff2d0 calc(var(--h) * 100%), var(--hot)); }
 .scene__items li::before { content: ""; position: absolute; left: 0; top: 50%; width: 12px; height: 2px; background: currentColor; }
 .scene__items li.is-on { color: var(--ink); padding-left: 32px; }
 .scene__items li.is-on::before { background: var(--hot); width: 18px; }
+.scene__used { position: absolute; left: var(--pad); right: calc(var(--pad) + 220px); bottom: 34px; display: flex; align-items: baseline; gap: 18px; margin: 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 17px; color: var(--ink); opacity: 0; transform: translateY(12px); transition: opacity .5s, transform .6s var(--e); }
+.scene__used b { flex: none; color: var(--hot); font-weight: 500; }
+.scene__used.is-on { opacity: 1; transform: none; }
 .scene__art { position: relative; height: 100%; min-height: 300px; }
 .part { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; will-change: transform, opacity; }
 .part path { stroke-width: .7; stroke-linejoin: round; }
@@ -327,6 +330,7 @@ em .hc { color: color-mix(in srgb, #fff2d0 calc(var(--h) * 100%), var(--hot)); }
   .metal__switch { grid-template-columns: 1fr 1fr; }
   .metal__switch button + button { border-top: 0; border-left: 1px solid rgba(242, 240, 234, .3); }
   .metal__chapters { display: none; }
+  .scene__used { right: var(--pad); bottom: 100px; flex-direction: column; gap: 4px; font-size: 14px; }
   .story .scene__stage { padding-right: var(--pad); }
   .how__steps { grid-template-columns: 1fr 1fr; gap: 0 20px; }
   .how__steps li { padding-bottom: 20px; }

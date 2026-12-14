@@ -84,7 +84,7 @@
     if (!reduced) { story.classList.remove('is-swap'); void story.offsetWidth; story.classList.add('is-swap'); }
   }
   buttons.forEach(function (b) { b.addEventListener('click', function () { setMetal(b.dataset.metalSet); }); });
-  try { var saved = localStorage.getItem('me-metal'); if (saved === 'ms') setMetal('ms'); story.classList.remove('is-swap'); } catch (e) {}
+  try { var saved = localStorage.getItem('me-metal'); if (saved && buttons.some(function (b) { return b.dataset.metalSet === saved; })) setMetal(saved); story.classList.remove('is-swap'); } catch (e) {}
 
   if (reduced) story.classList.add('is-static');
   measure(); update();

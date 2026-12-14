@@ -12,6 +12,7 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Cinzel:wght@600;700&display=swap"></noscript>
 <link rel="stylesheet" href="css/style.css?v={{v}}">
 <link rel="icon" href="assets/favicon.png">
+{{material_css}}
 </head>
 <body>
 
@@ -108,7 +109,7 @@
     <div class="scene__stage">
       {{routes}}
       <div class="source__copy">
-        <p class="mono">Whatever your project needs</p>
+        <p class="mono">All-over industrial raw material supplying</p>
         <h2>Sourced pan-India.<br><em>Delivered to your site.</em></h2>
       </div>
       <p class="source__site mono" aria-hidden="true">Your site</p>
@@ -119,15 +120,12 @@
   <div class="story" id="products" data-story data-metal="ss">
     <div class="story__head">
       <p class="mono">What we supply</p>
-      <h2>Stainless steel &amp; mild steel.<br><em>Everything a plant needs, end to end.</em></h2>
-      <p class="story__hint">Pick a portfolio on the right. Scroll, and watch it come together.</p>
+      <h2>Five materials. One supplier.<br><em>Everything a plant needs, end to end.</em></h2>
+      <p class="story__hint">S.S., M.S., Aluminium, Copper + Brass, and Monel, Nickel, Hastelloy &amp; Phosphor Bronze. Pick a material on the right, then scroll and watch it come together.</p>
     </div>
 {{story}}
     <nav class="metal" aria-label="Portfolio" data-metal-nav>
-      <div class="metal__switch" role="group" aria-label="Choose a portfolio">
-        <button type="button" data-metal-set="ss" aria-pressed="true"><b>S.S.</b><span>Stainless Steel</span></button>
-        <button type="button" data-metal-set="ms" aria-pressed="false"><b>M.S.</b><span>Mild Steel</span></button>
-      </div>
+      <div class="metal__switch" role="group" aria-label="Choose a material">{{metals}}</div>
       <div class="metal__chapters">{{chapters}}</div>
     </nav>
   </div>
@@ -163,7 +161,7 @@
           <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email"></label>
         </div>
         <div class="form__row">
-          <label class="field"><span>Portfolio</span><select name="product"><option value="">Select</option>{{options}}<option>Both</option></select></label>
+          <label class="field"><span>Material</span><select name="product"><option value="">Select</option>{{options}}<option>Mixed</option></select></label>
           <label class="field"><span>Delivery location</span><input name="location" placeholder="City, state"></label>
         </div>
         <label class="field"><span>Requirement <em data-req>*</em></span><textarea name="message" rows="5" required placeholder="Material, grade, size, quantity"></textarea></label>

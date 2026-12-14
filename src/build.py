@@ -11,13 +11,12 @@ import html, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from data import PORTFOLIOS, STEPS  # noqa: E402
+from data import GROUPS, MATERIALS, STEPS  # noqa: E402
 from story import SCENES, routes  # noqa: E402
 
-V = '65'   # cache-busting version for css/js: bump after changing them
+V = '66'   # cache-busting version for css/js: bump after changing them
 E = html.escape
 ARR = '<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
-SS, MS = PORTFOLIOS['ss']['groups'], PORTFOLIOS['ms']['groups']
 # a line at the bottom of each scene: how these products work together on a site
 USED = {
     'pipe': 'Pipes carry the line: round for flow, square and hexagonal for frames and fabrication.',
@@ -35,15 +34,13 @@ KICKERS = {
 }
 
 
-def both(a, b):
-    """Text that differs between the two portfolios: CSS shows the one in use."""
-    return E(a) if a == b else f'<span class="m-ss">{E(a)}</span><span class="m-ms">{E(b)}</span>'
+def per_material(fn):
+    """Text that changes with the material picked: one span per material, CSS shows the one in use."""
+    return ''.join(f'<span class="m-{m["key"]}">{E(fn(m))}</span>' for m in MATERIALS)
 
 
 def ticker():
-    words = []
-    for (_, t, items), (_, t2, _) in zip(SS, MS):
-        words += [t, t2] + items
+    words = [m['name'] for m in MATERIALS] + [t for _, t, _ in GROUPS] + [i for _, _, items in GROUPS for i in items]
     seen, out = set(), []
     for w in words:
         if w not in seen:
@@ -51,8 +48,34 @@ def ticker():
     return ''.join(f'<span>{E(w)}</span><i></i>' for w in out)
 
 
+def lerp_hex(a, b, t):
+    pa = [int(a[i:i + 2], 16) for i in (1, 3, 5)]; pb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return '#' + ''.join(f'{round(x + (y - x) * t):02x}' for x, y in zip(pa, pb))
+
+
+def material_css():
+    """Each material's colour ramp (16 shading bands), its background, and which names to show."""
+    out = []
+    for m in MATERIALS:
+        r, n = m['ramp'], 16
+        bands = []
+        for i in range(n):
+            f = i / (n - 1) * (len(r) - 1); k = min(int(f), len(r) - 2)
+            bands.append(f'--m{i}:{lerp_hex(r[k], r[k + 1], f - k)}')
+        out.append(f'.story[data-metal="{m["key"]}"]{{{";".join(bands)};--sbg:{m["bg"]};--sbg2:{m["bg2"]}}}')
+        out.append(f'.story[data-metal="{m["key"]}"] .m-{m["key"]}{{display:inline}}')
+    out.append('.story [class^="m-"]{display:none}')
+    out.append(''.join(f'.s{i}{{fill:var(--m{i});stroke:var(--m{i})}}' for i in range(16)))
+    return '<style>' + ''.join(out) + '</style>'
+
+
+def metals():
+    return ''.join(f'<button type="button" data-metal-set="{m["key"]}" aria-pressed="{"true" if i == 0 else "false"}" style="--sw:{m["ramp"][3]}"><i></i><b>{E(m["code"])}</b><span>{E(m["name"])}</span></button>'
+                   for i, m in enumerate(MATERIALS))
+
+
 def story():
-    groups = {g[0]: (g, m) for g, m in zip(SS, MS)}
+    groups = {g[0]: g for g in GROUPS}
     out, n, seen = [], 0, set()
     for make in SCENES:
         scene = make()
@@ -63,17 +86,19 @@ def story():
                 seen.add(key); n += 1
             lo, hi = spans.get(key, (p0, p1))
             spans[key] = (min(lo, p0), max(hi, p1))
-            (_, t_ss, it_ss), (_, t_ms, it_ms) = groups[key]
-            title = both(t_ss, t_ms)
+            _, title, items = groups[key]
             if key == 'fittings':
-                title = f'We also supply pipe fittings<small>{both(t_ss, t_ms)}</small>'
-            items = ''.join(f'<li data-at="{at}">{both(a, b)}</li>' for a, b, at in zip(it_ss, it_ms, ats))
+                title_html = f'We also supply pipe fittings'
+            else:
+                title_html = E(title)
+            items_html = ''.join(f'<li data-at="{at}">{E(i)}</li>' for i, at in zip(items, ats))
             note_html = f'<p class="scene__note">{E(note[0])}</p>' if note else ''
             caps.append(f'''
         <div class="scene__cap" data-from="{p0}" data-to="{p1}">
-          <p class="scene__no mono">0{n} / 0{len(SS)} · {E(KICKERS[key])}</p>
-          <h2>{title}</h2>{note_html}
-          <ul class="scene__items">{items}</ul>
+          <p class="scene__no mono">0{n} / 0{len(GROUPS)} · {E(KICKERS[key])}</p>
+          <p class="scene__mat">{per_material(lambda m: m['name'] + ' ' + title)}</p>
+          <h2>{title_html}</h2>{note_html}
+          <ul class="scene__items">{items_html}</ul>
         </div>''')
         used = ''.join(f'<p class="scene__used" data-from="{a}" data-to="{b}"><b class="mono">Used together</b>{E(USED[k])}</p>' for k, (a, b) in spans.items())
         out.append(f'''
@@ -90,7 +115,7 @@ def story():
 
 
 def chapters():
-    return ''.join(f'<a href="#p-{key}" data-chapter="p-{key}"><i></i>{both(t, t2)}</a>' for (key, t, _), (_, t2, _) in zip(SS, MS))
+    return ''.join(f'<a href="#p-{key}" data-chapter="p-{key}"><i></i>{E(t)}</a>' for key, t, _ in GROUPS)
 
 
 def steps():
@@ -100,7 +125,8 @@ def steps():
 def build_html():
     src = open(os.path.join(HERE, 'index.src.html')).read()
     blocks = dict(v=V, arr=ARR, ticker=ticker(), story=story(), chapters=chapters(), routes=routes(), steps=steps(),
-                  options=''.join(f'<option>{E(p["name"])}</option>' for p in PORTFOLIOS.values()))
+                  metals=metals(), material_css=material_css(),
+                  options=''.join(f'<option>{E(m["name"])}</option>' for m in MATERIALS))
     out = re.sub(r'\{\{(\w+)\}\}', lambda m: blocks[m.group(1)], src)
     open(os.path.join(ROOT, 'index.html'), 'w').write(out)
 

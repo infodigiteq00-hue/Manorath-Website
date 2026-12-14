@@ -47,8 +47,9 @@ class Part:
     def face(self, loops, n, cls=None):
         self.faces.append((loops, norm(n), cls))
 
-    def label(self, p, text, anchor='start'):
-        self.labels.append((p, text, anchor))
+    def label(self, p, text, anchor='start', target=None):
+        """A name at p; with target, a leader line runs from the name to that point on the part."""
+        self.labels.append((p, text, anchor, target))
 
     def extrude(self, loops2d, origin, U, V, W, length, caps=(True, True), step=None):
         """Profile drawn in (u, v), swept along W for `length`. loops2d[0] is the outline, the rest are holes."""
@@ -92,7 +93,7 @@ class Part:
 
 
 # ── 2D profiles ──
-def circle(r, n=40, rot=0.0):
+def circle(r, n=64, rot=0.0):
     return [(r * math.cos(rot + 2 * math.pi * i / n), r * math.sin(rot + 2 * math.pi * i / n)) for i in range(n)]
 
 def rect(w, h, cx=0, cy=0):
@@ -111,14 +112,22 @@ def channel_profile(d, f, t):
 
 
 # ── drawing ──
+BANDS = 16
+
+
 def shade(vn):
-    """Flat metal shading in view space: lambert levels, plus a highlight where the face catches the light."""
-    lam = max(0.0, sum(a * b for a, b in zip(vn, LIGHT)))
-    h = norm(add(LIGHT, (0, 0, 1)))
-    spec = max(0.0, sum(a * b for a, b in zip(vn, h))) ** 24
-    if spec > 0.55:
-        return 6
-    return min(5, int(lam * 5.6))
+    """Metal shading in view space: the reflected view ray picks up a bright sky, a long softbox
+    highlight and a darker floor, plus some direct light. Returns a band 0 (dark) .. 15 (highlight);
+    each material colours the bands its own way (CSS), so stainless reads as chrome and mild steel
+    as dull mill scale from the same drawing."""
+    nx, ny, nz = vn
+    ry = 2 * nz * ny                                   # reflection of the view ray (0, 0, -1), its up part
+    sky = min(1.0, max(0.0, (ry + 0.3) / 1.1))
+    sky = sky * sky * (3 - 2 * sky)
+    softbox = math.exp(-((ry - 0.45) / 0.14) ** 2)
+    lam = max(0.0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2])
+    t = 0.14 + 0.42 * sky + 0.3 * lam + 0.55 * softbox
+    return min(BANDS - 1, max(0, round(t * (BANDS - 1))))
 
 
 def render(part):
@@ -143,8 +152,13 @@ def render(part):
         cur_cls = cls; cur_d.append(d)
     if cur_d:
         out.append(f'<path class="s{cur_cls}" d="{"".join(cur_d)}"/>')
-    for p, text, anchor in part.labels:
+    for p, text, anchor, target in part.labels:
         x, y = screen(p)
+        if target:
+            tx, ty = screen(target)
+            lx = x + (-8 if anchor == 'start' else 8 if anchor == 'end' else 0)
+            out.append(f'<path class="lead" d="M{lx:.1f} {y - 9:.1f}L{tx:.1f} {ty:.1f}"/><circle class="lead-dot" cx="{tx:.1f}" cy="{ty:.1f}" r="6"/>')
+            xs.append(tx); ys.append(ty)
         out.append(f'<text class="lbl" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">{text}</text>')
         w = len(text) * 15                            # rough label width, so the box includes the whole word
         lo, hi = {'start': (x, x + w), 'end': (x - w, x), 'middle': (x - w / 2, x + w / 2)}[anchor]

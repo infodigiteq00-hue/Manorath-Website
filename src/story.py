@@ -156,36 +156,46 @@ def angles():
         p = Part().extrude([prof], (0, y, -40), Z, Y, X, L)
         p.label((-30, y - 40, 0), name, 'end')
         s.add(p, round(0.04 + i * 0.13, 2), 0.12, (-1500, 0, 0), out=(0.6, 0.1, (1600, 0, 0)))
-    # then what they are for: a pipe rack. Two channel portal frames, angle ties between them,
-    # angle knee braces in each frame, and pipes laid across the beams. Stacked far to near.
+    # then where they go: a pipe rack, built only from the four sections in the list, each labelled
+    # with exactly its product name. Channel frames, unequal-angle ties, equal-angle braces,
+    # L-angle clips holding the pipes. Layers are stacked far to near.
     def frame(z):
         f = Part()
         for x in (-280, 220):                                     # channel columns
             f.extrude([channel_profile(120, 60, 9)], (x, 0, z), X, Z, Y, 400)
         f.extrude([channel_profile(110, 55, 9)], (-300, 400, z), Z, Y, X, 600)   # channel beam
-        for x0, sgn in ((-220, 1), (220, -1)):                    # knee braces
-            d = norm3((sgn * 110, 110, 0))
-            f.extrude([angle_profile(36, 36, 5)], (x0, 290, z + 20), Z, cross3(d, Z), d, 155)
         return f
     far, near = frame(-190), frame(150)
-    ties = Part()
+    ties = Part()                                                 # unequal angles tie the two frames together
     for x in (-250, 250):
         ties.extrude([angle_profile(55, 40, 6)], (x, 210, -190), X, Y, Z, 400)
+    braces = Part()                                               # equal angles brace each corner
+    for z in (-190, 150):
+        for x0, sgn in ((-220, 1), (220, -1)):
+            d = norm3((sgn * 110, 110, 0))
+            braces.extrude([angle_profile(36, 36, 5)], (x0, 290, z + 20), Z, cross3(d, Z), d, 155)
+    clips = Part()                                                # L-angles on the beams keep each pipe in line
+    for z in (-160, 180):
+        for x in (-218, -88, 32, 178):
+            clips.extrude([angle_profile(30, 34, 5)], (x, 510, z), X, Y, Z, 40)
     pipes = Part()
     for x, r in ((-170, 40), (-40, 40), (100, 52)):
         line = pipe_x(Part(), -260, 260, ro=r, ri=r - 7, open1=True)
         for loops, nn, c in line.faces:                           # turn it to run across the beams, along z
             pipes.face([[(x + q[2], 510 + r + q[1], q[0] - 20) for q in loop] for loop in loops], (nn[2], nn[1], nn[0]), c)
-    near.label((-330, 140, 160), 'Channel columns', 'end')
-    near.label((330, 470, 160), 'Channel beam', 'start')
-    ties.label((330, 250, 260), 'Angle ties & braces', 'start')
-    pipes.label((-120, 760, -260), 'Your pipe lines', 'start')
-    s.add(far, 0.66, 0.08, (0, -800, 0))
-    s.add(ties, 0.73, 0.08, (0, 0, -900))
-    s.add(near, 0.8, 0.08, (0, -800, 0))
-    s.add(pipes, 0.88, 0.09, (0, 0, 1200))
+    near.label((-420, 120, 160), 'Channel', 'end', target=(-250, 180, 270))
+    ties.label((420, 120, 260), 'Unequal Angle', 'start', target=(277, 236, 60))
+    braces.label((420, 330, 170), 'Equal Angle', 'start', target=(165, 345, 190))
+    clips.label((420, 560, 160), 'L-Angle', 'start', target=(193, 526, 200))
+    pipes.label((-330, 700, -60), 'Pipes', 'end', target=(-170, 592, -40))
+    s.add(far, 0.64, 0.07, (0, -800, 0))
+    s.add(ties, 0.72, 0.07, (0, 0, -900))
+    s.add(braces, 0.79, 0.06, (0, 700, 0))
+    s.add(near, 0.64, 0.07, (0, -800, 0))
+    s.add(clips, 0.85, 0.06, (0, 600, 0))
+    s.add(pipes, 0.91, 0.07, (0, 0, 1200))
     s.phases = [('angles', [0.08, 0.21, 0.34, 0.47], 0, 0.62),
-                ('angles', [0, 0, 0, 0], 0.62, 1)]
+                ('angles', [0.79, 0.72, 0.85, 0.64], 0.62, 1, 'Where they go: a pipe rack. Each section is named where it sits.')]
     return s
 
 

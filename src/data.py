@@ -25,7 +25,7 @@ MATERIALS = [
 
 # Listed at the end of the products, not in the switch (client, 2026-12-18).
 ALSO = [
-    dict(key='al', name='Aluminium', use='Machine frames, panels and ductwork', ramp=['#7d848b', '#9aa1a8', '#b7bdc3', '#d0d5d9', '#e5e8eb', '#f7f8f9']),
+    dict(key='al', name='Aluminium', use='Window and door frames, cladding, panels', ramp=['#7d848b', '#9aa1a8', '#b7bdc3', '#d0d5d9', '#e5e8eb', '#f7f8f9']),
     dict(key='cu', name='Copper + Brass', use='Copper for water and gas lines, brass for valves and fittings', ramp=['#4a1d0d', '#7c3416', '#ad5426', '#d47c45', '#efa56c', '#ffd8b0'],
          ramp2=['#3d2a0a', '#6e5016', '#a07a26', '#cba444', '#ead07a', '#fff3c8']),
     dict(key='ni', use='Chemical, marine and process piping', name='Monel + Nickel + Hastelloy + Phosphor Bronze', ramp=['#3e3a34', '#6b665d', '#968f84', '#bdb7ab', '#ddd8ce', '#f8f5ee']),

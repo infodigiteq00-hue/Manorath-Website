@@ -258,6 +258,7 @@ em .hc { color: color-mix(in srgb, #fff2d0 calc(var(--h) * 100%), var(--hot)); }
 .part { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; will-change: transform, opacity; }
 .part path { stroke-width: .6; stroke-linejoin: round; }
 .sh { fill: #1a1d21; stroke: #1a1d21; }
+.sg { fill: rgba(150, 196, 222, .5); stroke: rgba(150, 196, 222, .5); }
 .lead { fill: none; stroke: var(--maroon); stroke-width: 2.5; }
 .lead-dot { fill: #fff; stroke: var(--maroon); stroke-width: 3; }
 .lbl { font: 600 26px var(--head); letter-spacing: .08em; text-transform: uppercase; fill: var(--maroon); paint-order: stroke; stroke: rgba(255, 255, 255, .92); stroke-width: 7px; stroke-linejoin: round; }

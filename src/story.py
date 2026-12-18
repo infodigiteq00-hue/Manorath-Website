@@ -311,32 +311,17 @@ def _depth(part):
     return sum(view(q)[2] for q in pts) / len(pts)
 
 
-def slot_profile(a=60, w=16, d=12):
-    """An aluminium T-slot extrusion, a square a x a with a slot down the middle of each side."""
-    h, sw = a / 2, w / 2
-    pts = []
-    for k in range(4):                         # one side at a time, turning 90 degrees
-        side = [(-h, -h), (-sw, -h), (-sw, -h + d), (sw, -h + d), (sw, -h)]
-        c, s_ = [(1, 0), (0, 1), (-1, 0), (0, -1)][k]
-        pts += [(x * c - y * s_, x * s_ + y * c) for x, y in side]
-    return pts
-
-
 def use_aluminium():
-    """A machine frame of slotted aluminium extrusions with a plate on top."""
-    A, X0, X1, Z0, Z1, H = 60, -230, 230, -150, 150, 300
-    prof, members = slot_profile(A), []
-    for x in (X0, X1):
-        for z in (Z0, Z1):
-            members.append(Part().extrude([prof], (x, 0, z), X, Z, Y, H))                  # posts
-    for y in (A / 2, H - A / 2):
-        for z in (Z0, Z1):
-            members.append(Part().extrude([prof], (X0 + A / 2, y, z), Z, Y, X, X1 - X0 - A))   # rails along x
-        for x in (X0, X1):
-            members.append(Part().extrude([prof], (x, y, Z0 + A / 2), X, Y, Z, Z1 - Z0 - A))   # rails along z
-    plate = Part().extrude([rect(Z1 - Z0 + A + 40, 10, 0, H + 5)], (X0 - A / 2 - 20, 0, 0), Z, Y, X, X1 - X0 + A + 40)
-    members.sort(key=_depth)
-    return _svg([(m, 's') for m in members] + [(plate, 's')])
+    """A two-pane window in aluminium sections, the metal's biggest everyday use. It faces the camera (+z)."""
+    D, T, W, H = 56, 44, 480, 520                 # section depth (z) and face width, window width (x) and height (y)
+    x0, x1 = -W / 2, W / 2
+    rails = [Part().extrude([rect(D, T, 0, y + T / 2)], (x0, 0, 0), Z, Y, X, W) for y in (0, H - T)]
+    stiles = [Part().extrude([rect(T, D, x, 0)], (0, T, 0), X, Z, Y, H - 2 * T, caps=(False, False)) for x in (x0 + T / 2, 0, x1 - T / 2)]
+    glass = Part()
+    for xa, xb in ((x0 + T, -T / 2), (T / 2, x1 - T)):
+        glass.face([[(xa, T, 0), (xb, T, 0), (xb, H - T, 0), (xa, H - T, 0)]], Z, cls='g')
+    members = sorted(rails + stiles, key=_depth)
+    return _svg([(glass, 's')] + [(m, 's') for m in members])
 
 
 def use_copper():

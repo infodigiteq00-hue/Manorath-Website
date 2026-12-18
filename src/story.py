@@ -312,16 +312,22 @@ def _depth(part):
 
 
 def use_aluminium():
-    """An extruded aluminium heat sink: a base with a row of fins, the shape aluminium is pushed through a die to make."""
-    n, fw, gap, fh, base = 9, 12, 22, 150, 26
-    W = n * fw + (n - 1) * gap
-    pts = [(-W / 2, 0), (W / 2, 0)]
-    for i in reversed(range(n)):               # up and down each fin, right to left
-        x = -W / 2 + i * (fw + gap)
-        pts += [(x + fw, base), (x + fw, base + fh), (x, base + fh), (x, base)]
-    prof = [q for q in pts if q not in ((W / 2, base), (-W / 2, base))]   # outer fins run straight down into the base
-    sink = Part().extrude([prof], (0, 0, 0), Z, Y, X, 380)
-    return _svg([(sink, 's')])
+    """Aluminium coil and a stack of sheet: what fabrication shops and HVAC duct makers buy."""
+    from iso import shade, view
+    # sheet stack, in front of the coil; thin gaps between sheets so the layers read
+    stack = []
+    for i in range(7):
+        y, dx = i * 11, (-4, 3, -2, 5, -3, 2, 0)[i]
+        stack.append(Part().extrude([rect(240, 8, 0, y + 4)], (-350 + dx, 0, 370), Z, Y, X, 400))
+    # coil lying on its side, eye toward the camera, with the wound layers drawn on its face
+    R, r, Wd = 150, 62, 190
+    coil = Part().extrude([circle(R, 96), circle(r, 64)], (-150, R, 40), X, Y, Z, Wd)
+    face_band = shade(view(Z))
+    for k, rr in enumerate(range(r + 10, R, 9)):
+        ring = [circle(rr + 1.6, 96), circle(rr, 96)]
+        coil.face([[(-150 + u, R + v, 40 + Wd + 0.5) for u, v in ring[0]], [(-150 + u, R + v, 40 + Wd + 0.5) for u, v in ring[1]][::-1]], Z, cls=max(0, face_band - 3))
+    coil.face([[(-150 + u, R + v, 40 + Wd + 0.6) for u, v in circle(r, 64)]], Z, cls='h')
+    return _svg([(coil, 's')] + [(p_, 's') for p_ in stack])
 
 
 def use_copper():

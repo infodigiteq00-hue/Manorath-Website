@@ -24,6 +24,10 @@ MATERIALS = [
 ]
 
 # Listed at the end of the products, not in the switch (client, 2026-12-18).
-ALSO = ['Aluminium', 'Copper + Brass', 'Monel + Nickel + Hastelloy + Phosphor Bronze']
+ALSO = [
+    dict(name='Aluminium', ramp=['#7d848b', '#9aa1a8', '#b7bdc3', '#d0d5d9', '#e5e8eb', '#f7f8f9']),
+    dict(name='Copper + Brass', ramp=['#4a1d0d', '#7c3416', '#ad5426', '#d47c45', '#efa56c', '#ffd8b0']),
+    dict(name='Monel + Nickel + Hastelloy + Phosphor Bronze', ramp=['#3e3a34', '#6b665d', '#968f84', '#bdb7ab', '#ddd8ce', '#f8f5ee']),
+]
 
 STEPS = ['Send your list', 'We source it', 'Checked to spec', 'You get a quote', 'Delivered to site']

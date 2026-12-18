@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 from data import ALSO, GROUPS, MATERIALS, STEPS  # noqa: E402
 from story import SCENES, routes  # noqa: E402
 
-V = '67'   # cache-busting version for css/js: bump after changing them
+V = '68'   # cache-busting version for css/js: bump after changing them
 E = html.escape
 ARR = '<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
 # a line at the bottom of each scene: how these products work together on a site
@@ -40,7 +40,7 @@ def per_material(fn):
 
 
 def ticker():
-    words = [m['name'] for m in MATERIALS] + ALSO + [t for _, t, _ in GROUPS] + [i for _, _, items in GROUPS for i in items]
+    words = [m['name'] for m in MATERIALS + ALSO] + [t for _, t, _ in GROUPS] + [i for _, _, items in GROUPS for i in items]
     seen, out = set(), []
     for w in words:
         if w not in seen:
@@ -72,6 +72,18 @@ def material_css():
 def metals():
     return ''.join(f'<button type="button" data-metal-set="{m["key"]}" aria-pressed="{"true" if i == 0 else "false"}" style="--sw:{m["ramp"][3]}"><i></i><b>{E(m["code"])}</b><span>{E(m["name"])}</span></button>'
                    for i, m in enumerate(MATERIALS))
+
+
+def also():
+    """The other materials: a polished bar of each metal, its name, and the same product range."""
+    rng = ', '.join(t for _, t, _ in GROUPS)
+    out = []
+    for i, m in enumerate(ALSO, 1):
+        r = m['ramp']
+        bar = f'--b0:{r[0]};--b1:{r[1]};--b2:{r[2]};--b3:{r[3]};--b4:{r[4]};--b5:{r[5]}'
+        out.append(f'<li><i class="also__bar" style="{bar}"></i><span class="mono">0{i}</span>'
+                   f'<h3>{E(m["name"])}</h3><p>{E(rng)}</p></li>')
+    return ''.join(out)
 
 
 def story():
@@ -126,8 +138,8 @@ def build_html():
     src = open(os.path.join(HERE, 'index.src.html')).read()
     blocks = dict(v=V, arr=ARR, ticker=ticker(), story=story(), chapters=chapters(), routes=routes(), steps=steps(),
                   metals=metals(), material_css=material_css(),
-                  options=''.join(f'<option>{E(n)}</option>' for n in [m['name'] for m in MATERIALS] + ALSO),
-                  also=''.join(f'<li>{E(n)}</li>' for n in ALSO))
+                  options=''.join(f'<option>{E(n)}</option>' for n in [m['name'] for m in MATERIALS + ALSO]),
+                  also=also())
     out = re.sub(r'\{\{(\w+)\}\}', lambda m: blocks[m.group(1)], src)
     open(os.path.join(ROOT, 'index.html'), 'w').write(out)
 

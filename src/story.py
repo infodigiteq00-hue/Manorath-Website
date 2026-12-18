@@ -312,16 +312,16 @@ def _depth(part):
 
 
 def use_aluminium():
-    """A two-pane window in aluminium sections, the metal's biggest everyday use. It faces the camera (+z)."""
-    D, T, W, H = 56, 44, 480, 520                 # section depth (z) and face width, window width (x) and height (y)
-    x0, x1 = -W / 2, W / 2
-    rails = [Part().extrude([rect(D, T, 0, y + T / 2)], (x0, 0, 0), Z, Y, X, W) for y in (0, H - T)]
-    stiles = [Part().extrude([rect(T, D, x, 0)], (0, T, 0), X, Z, Y, H - 2 * T, caps=(False, False)) for x in (x0 + T / 2, 0, x1 - T / 2)]
-    glass = Part()
-    for xa, xb in ((x0 + T, -T / 2), (T / 2, x1 - T)):
-        glass.face([[(xa, T, 0), (xb, T, 0), (xb, H - T, 0), (xa, H - T, 0)]], Z, cls='g')
-    members = sorted(rails + stiles, key=_depth)
-    return _svg([(glass, 's')] + [(m, 's') for m in members])
+    """An extruded aluminium heat sink: a base with a row of fins, the shape aluminium is pushed through a die to make."""
+    n, fw, gap, fh, base = 9, 12, 22, 150, 26
+    W = n * fw + (n - 1) * gap
+    pts = [(-W / 2, 0), (W / 2, 0)]
+    for i in reversed(range(n)):               # up and down each fin, right to left
+        x = -W / 2 + i * (fw + gap)
+        pts += [(x + fw, base), (x + fw, base + fh), (x, base + fh), (x, base)]
+    prof = [q for q in pts if q not in ((W / 2, base), (-W / 2, base))]   # outer fins run straight down into the base
+    sink = Part().extrude([prof], (0, 0, 0), Z, Y, X, 380)
+    return _svg([(sink, 's')])
 
 
 def use_copper():

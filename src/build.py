@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from data import ALSO, GROUPS, MATERIALS, STEPS  # noqa: E402
-from story import SCENES, routes  # noqa: E402
+from story import SCENES, routes, stock  # noqa: E402
 
 V = '68'   # cache-busting version for css/js: bump after changing them
 E = html.escape
@@ -74,16 +74,20 @@ def metals():
                    for i, m in enumerate(MATERIALS))
 
 
-def also():
-    """The other materials: a polished bar of each metal, its name, and the same product range."""
-    rng = ', '.join(t for _, t, _ in GROUPS)
+def bands(r, n=16):
     out = []
-    for i, m in enumerate(ALSO, 1):
-        r = m['ramp']
-        bar = f'--b0:{r[0]};--b1:{r[1]};--b2:{r[2]};--b3:{r[3]};--b4:{r[4]};--b5:{r[5]}'
-        out.append(f'<li><i class="also__bar" style="{bar}"></i><span class="mono">0{i}</span>'
-                   f'<h3>{E(m["name"])}</h3><p>{E(rng)}</p></li>')
-    return ''.join(out)
+    for i in range(n):
+        f = i / (n - 1) * (len(r) - 1); k = min(int(f), len(r) - 2)
+        out.append(f'--m{i}:{lerp_hex(r[k], r[k + 1], f - k)}')
+    return ';'.join(out)
+
+
+def also():
+    """The other materials: the same stock drawn in each metal, its name, and the same product range."""
+    rng = ', '.join(t for _, t, _ in GROUPS)
+    pile = stock()
+    return ''.join(f'<li style="{bands(m["ramp"])}"><div class="also__pic">{pile}</div><span class="mono">0{i}</span>'
+                   f'<h3>{E(m["name"])}</h3><p>{E(rng)}</p></li>' for i, m in enumerate(ALSO, 1))
 
 
 def story():

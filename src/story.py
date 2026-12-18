@@ -285,3 +285,19 @@ def routes():
         out.append(f'<circle class="route__dot" cx="{sx:.0f}" cy="{sy:.0f}" r="4"/>')
     return (f'<svg class="routes" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{"".join(out)}'
             f'<g class="route__site"><circle cx="{cx}" cy="{cy}" r="44"/><circle cx="{cx}" cy="{cy}" r="10"/></g></svg>')
+
+
+def stock():
+    """A still for the 'We also deal in' cards: a plate with a pipe, a square bar and a flat bar on it.
+    Parts listed far to near so nearer stock is painted over what lies behind it."""
+    T, L = 12, 560
+    plate = Part().extrude([rect(320, T, 0, T / 2)], (0, 0, 0), Z, Y, X, L)
+    pipe = pipe_x(Part(), 0, L, y=T + R_OUT, z=-95, open0=True, open1=True)
+    square = Part().extrude([rect(64, 64, 0, T + 32)], (40, 0, 20), Z, Y, X, L - 80)
+    flat = Part().extrude([rect(110, 22, 0, T + 11)], (80, 0, 120), Z, Y, X, L - 160)
+    parts = [render(p) for p in (plate, flat, square, pipe)]
+    x0 = min(b[0] for _, b in parts); y0 = min(b[1] for _, b in parts)
+    x1 = max(b[2] for _, b in parts); y1 = max(b[3] for _, b in parts)
+    pad = 20
+    return (f'<svg viewBox="{x0 - pad:.0f} {y0 - pad:.0f} {x1 - x0 + 2 * pad:.0f} {y1 - y0 + 2 * pad:.0f}" aria-hidden="true">'
+            + ''.join(s for s, _ in parts) + '</svg>')

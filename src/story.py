@@ -287,17 +287,101 @@ def routes():
             f'<g class="route__site"><circle cx="{cx}" cy="{cy}" r="44"/><circle cx="{cx}" cy="{cy}" r="10"/></g></svg>')
 
 
-def stock():
-    """A still for the 'We also deal in' cards: a plate with a pipe, a square bar and a flat bar on it.
-    Parts listed far to near so nearer stock is painted over what lies behind it."""
-    T, L = 12, 560
-    plate = Part().extrude([rect(320, T, 0, T / 2)], (0, 0, 0), Z, Y, X, L)
-    pipe = pipe_x(Part(), 0, L, y=T + R_OUT, z=-95, open0=True, open1=True)
-    square = Part().extrude([rect(64, 64, 0, T + 32)], (40, 0, 20), Z, Y, X, L - 80)
-    flat = Part().extrude([rect(110, 22, 0, T + 11)], (80, 0, 120), Z, Y, X, L - 160)
-    parts = [render(p) for p in (plate, flat, square, pipe)]
-    x0 = min(b[0] for _, b in parts); y0 = min(b[1] for _, b in parts)
-    x1 = max(b[2] for _, b in parts); y1 = max(b[3] for _, b in parts)
+
+# ── 'We also deal in': one still per material, showing where it is mainly used ──
+def _svg(layers):
+    """layers: (part, class prefix) far to near. Prefix 's' takes the card's metal, 'b' its second metal."""
+    import re
+    out, boxes = [], []
+    for part, pre in layers:
+        svg, box = render(part)
+        if pre != 's':
+            svg = re.sub(r'class="s(\d+|h)"', lambda m: f'class="{pre}{m.group(1)}"', svg)
+        out.append(svg); boxes.append(box)
+    x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes)
+    x1 = max(b[2] for b in boxes); y1 = max(b[3] for b in boxes)
     pad = 20
     return (f'<svg viewBox="{x0 - pad:.0f} {y0 - pad:.0f} {x1 - x0 + 2 * pad:.0f} {y1 - y0 + 2 * pad:.0f}" aria-hidden="true">'
-            + ''.join(s for s, _ in parts) + '</svg>')
+            + ''.join(out) + '</svg>')
+
+
+def _depth(part):
+    from iso import view
+    pts = [q for loops, _, _ in part.faces for q in loops[0]]
+    return sum(view(q)[2] for q in pts) / len(pts)
+
+
+def slot_profile(a=60, w=16, d=12):
+    """An aluminium T-slot extrusion, a square a x a with a slot down the middle of each side."""
+    h, sw = a / 2, w / 2
+    pts = []
+    for k in range(4):                         # one side at a time, turning 90 degrees
+        side = [(-h, -h), (-sw, -h), (-sw, -h + d), (sw, -h + d), (sw, -h)]
+        c, s_ = [(1, 0), (0, 1), (-1, 0), (0, -1)][k]
+        pts += [(x * c - y * s_, x * s_ + y * c) for x, y in side]
+    return pts
+
+
+def use_aluminium():
+    """A machine frame of slotted aluminium extrusions with a plate on top."""
+    A, X0, X1, Z0, Z1, H = 60, -230, 230, -150, 150, 300
+    prof, members = slot_profile(A), []
+    for x in (X0, X1):
+        for z in (Z0, Z1):
+            members.append(Part().extrude([prof], (x, 0, z), X, Z, Y, H))                  # posts
+    for y in (A / 2, H - A / 2):
+        for z in (Z0, Z1):
+            members.append(Part().extrude([prof], (X0 + A / 2, y, z), Z, Y, X, X1 - X0 - A))   # rails along x
+        for x in (X0, X1):
+            members.append(Part().extrude([prof], (x, y, Z0 + A / 2), X, Y, Z, Z1 - Z0 - A))   # rails along z
+    plate = Part().extrude([rect(Z1 - Z0 + A + 40, 10, 0, H + 5)], (X0 - A / 2 - 20, 0, 0), Z, Y, X, X1 - X0 + A + 40)
+    members.sort(key=_depth)
+    return _svg([(m, 's') for m in members] + [(plate, 's')])
+
+
+def use_copper():
+    """A copper line with brass fittings: a gate valve, a tee and an elbow up to a riser."""
+    left = pipe_x(Part(), -560, -300, open0=True)
+    valve = Part().extrude([hexagon(64)], (-300, 0, 0), Z, Y, X, 120)
+    pipe_y(valve, 50, 170, x=-240, ro=11, open1=False)
+    valve.extrude([circle(58)], (-240, 170, 0), X, Z, Y, 14)
+    valve.extrude([circle(46)], (-240, 170, 0), X, Z, Y, 14)
+    near = pipe_x(Part(), -180, -64)
+    tee = Part()
+    rs, rb, top = 54, 48, 170
+    tee.extrude([circle(rs, 48)], (-64, 0, 0), Z, Y, X, 128, caps=(False, False), step=8)
+    for x, nn in ((-64, NX), (64, X)):
+        tee.face([[(x, v, u) for u, v in circle(rs, 48)], [(x, v, u) for u, v in circle(R_OUT, 48)][::-1]], nn)
+    tee.extrude([circle(rb, 48)], (0, 40, 0), X, Z, Y, top - 40, caps=(False, False), step=10)
+    ring = circle(rb, 48)
+    tee.face([[(u, top, v) for u, v in ring], [(u * R_IN / rb, top, v * R_IN / rb) for u, v in ring][::-1]], Y)
+    tee.face([[(u * R_IN / rb, top, v * R_IN / rb) for u, v in ring]], Y, cls='h')
+    right = pipe_x(Part(), 64, 300)
+    elbow = Part().elbow((300, 110, 0), NY, X, 110, 52, None, 0, math.pi / 2, seg=24, ring=32)
+    riser = pipe_y(Part(), 110, 330, x=410)
+    return _svg([(riser, 's'), (elbow, 'b'), (right, 's'), (tee, 'b'), (near, 's'), (valve, 'b'), (left, 's')])
+
+
+def use_nickel():
+    """A flanged process spool, the kind run in chemical plants: a flange pair bolted up, the pipe, a flange at the far end."""
+    far = Part()
+    far.extrude([circle(60, 48)], (160, 0, 0), Z, Y, X, 60, caps=(False, False))
+    far.extrude([circle(104, 56)], (220, 0, 0), Z, Y, X, 24, caps=(True, True))
+    spool = pipe_x(Part(), -460, 160)
+    fl_a = Part()
+    fl_a.extrude([circle(60, 48)], (-460, 0, 0), Z, Y, NX, 60, caps=(False, False))
+    fl_a.extrude([circle(104, 56)], (-520, 0, 0), Z, Y, NX, 24, caps=(False, True))
+    fl_b = Part()
+    fl_b.extrude([circle(104, 56)], (-548, 0, 0), Z, Y, NX, 24, caps=(False, True))
+    fl_b.extrude([circle(60, 48)], (-572, 0, 0), Z, Y, NX, 56, caps=(False, False))
+    pipe_x(fl_b, -760, -628, open0=True)
+    bolts, nuts = Part(), Part()
+    for k in range(8):
+        t = 2 * math.pi * k / 8 + math.pi / 8
+        y, z = 80 * math.cos(t), 80 * math.sin(t)
+        bolts.extrude([circle(8, 14)], (-608, y, z), Z, Y, X, 36, caps=(True, False))
+        hex_nut(nuts, -594, -572, y, z)
+    return _svg([(far, 's'), (spool, 's'), (fl_a, 's'), (fl_b, 's'), (bolts, 's'), (nuts, 's')])
+
+
+USES = {'al': use_aluminium, 'cu': use_copper, 'ni': use_nickel}

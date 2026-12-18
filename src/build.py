@@ -12,9 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from data import ALSO, GROUPS, MATERIALS, STEPS  # noqa: E402
-from story import SCENES, routes, stock  # noqa: E402
+from story import SCENES, USES, routes  # noqa: E402
 
-V = '68'   # cache-busting version for css/js: bump after changing them
+V = '69'   # cache-busting version for css/js: bump after changing them
 E = html.escape
 ARR = '<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
 # a line at the bottom of each scene: how these products work together on a site
@@ -65,7 +65,7 @@ def material_css():
         out.append(f'.story[data-metal="{m["key"]}"]{{{";".join(bands)};--sbg:{m["bg"]};--sbg2:{m["bg2"]}}}')
         out.append(f'.story[data-metal="{m["key"]}"] .m-{m["key"]}{{display:inline}}')
     out.append('.story [class^="m-"]{display:none}')
-    out.append(''.join(f'.s{i}{{fill:var(--m{i});stroke:var(--m{i})}}' for i in range(16)))
+    out.append(''.join(f'.s{i}{{fill:var(--m{i});stroke:var(--m{i})}}.b{i}{{fill:var(--b{i});stroke:var(--b{i})}}' for i in range(16)))
     return '<style>' + ''.join(out) + '</style>'
 
 
@@ -74,20 +74,21 @@ def metals():
                    for i, m in enumerate(MATERIALS))
 
 
-def bands(r, n=16):
+def bands(r, n=16, var='m'):
     out = []
     for i in range(n):
         f = i / (n - 1) * (len(r) - 1); k = min(int(f), len(r) - 2)
-        out.append(f'--m{i}:{lerp_hex(r[k], r[k + 1], f - k)}')
+        out.append(f'--{var}{i}:{lerp_hex(r[k], r[k + 1], f - k)}')
     return ';'.join(out)
 
 
 def also():
-    """The other materials: the same stock drawn in each metal, its name, and the same product range."""
+    """The other materials: each metal drawn where it is mainly used, its name, and the same product range."""
     rng = ', '.join(t for _, t, _ in GROUPS)
-    pile = stock()
-    return ''.join(f'<li style="{bands(m["ramp"])}"><div class="also__pic">{pile}</div><span class="mono">0{i}</span>'
-                   f'<h3>{E(m["name"])}</h3><p>{E(rng)}</p></li>' for i, m in enumerate(ALSO, 1))
+    def style(m):
+        return bands(m['ramp']) + (';' + bands(m['ramp2'], var='b') if 'ramp2' in m else '')
+    return ''.join(f'<li style="{style(m)}"><div class="also__pic">{USES[m["key"]]()}</div><span class="mono">0{i}</span>'
+                   f'<h3>{E(m["name"])}</h3><p class="also__use">{E(m["use"])}</p><p>{E(rng)}</p></li>' for i, m in enumerate(ALSO, 1))
 
 
 def story():

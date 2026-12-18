@@ -11,10 +11,10 @@ import html, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from data import GROUPS, MATERIALS, STEPS  # noqa: E402
+from data import ALSO, GROUPS, MATERIALS, STEPS  # noqa: E402
 from story import SCENES, routes  # noqa: E402
 
-V = '66'   # cache-busting version for css/js: bump after changing them
+V = '67'   # cache-busting version for css/js: bump after changing them
 E = html.escape
 ARR = '<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
 # a line at the bottom of each scene: how these products work together on a site
@@ -40,7 +40,7 @@ def per_material(fn):
 
 
 def ticker():
-    words = [m['name'] for m in MATERIALS] + [t for _, t, _ in GROUPS] + [i for _, _, items in GROUPS for i in items]
+    words = [m['name'] for m in MATERIALS] + ALSO + [t for _, t, _ in GROUPS] + [i for _, _, items in GROUPS for i in items]
     seen, out = set(), []
     for w in words:
         if w not in seen:
@@ -126,7 +126,8 @@ def build_html():
     src = open(os.path.join(HERE, 'index.src.html')).read()
     blocks = dict(v=V, arr=ARR, ticker=ticker(), story=story(), chapters=chapters(), routes=routes(), steps=steps(),
                   metals=metals(), material_css=material_css(),
-                  options=''.join(f'<option>{E(m["name"])}</option>' for m in MATERIALS))
+                  options=''.join(f'<option>{E(n)}</option>' for n in [m['name'] for m in MATERIALS] + ALSO),
+                  also=''.join(f'<li>{E(n)}</li>' for n in ALSO))
     out = re.sub(r'\{\{(\w+)\}\}', lambda m: blocks[m.group(1)], src)
     open(os.path.join(ROOT, 'index.html'), 'w').write(out)
 

@@ -21,15 +21,9 @@ MATERIALS = [
     dict(key='ms', code='M.S.', name='Mild Steel',
          ramp=['#15181c', '#262b31', '#363c44', '#4a515b', '#636c77', '#8d97a3'],
          bg='#e9e8e5', bg2='#d6d4cf'),
-    dict(key='al', code='Al', name='Aluminium',
-         ramp=['#7d848b', '#9aa1a8', '#b7bdc3', '#d0d5d9', '#e5e8eb', '#f7f8f9'],
-         bg='#f3f5f7', bg2='#e3e8ec'),
-    dict(key='cu', code='Cu · Brass', name='Copper + Brass',
-         ramp=['#4a1d0d', '#7c3416', '#ad5426', '#d47c45', '#efa56c', '#ffd8b0'],
-         bg='#f8f0e7', bg2='#efdfcd'),
-    dict(key='ni', code='Monel & co.', name='Monel + Nickel + Hastelloy + Phosphor Bronze',
-         ramp=['#3e3a34', '#6b665d', '#968f84', '#bdb7ab', '#ddd8ce', '#f8f5ee'],
-         bg='#f2f0eb', bg2='#e4e0d7'),
 ]
+
+# Listed at the end of the products, not in the switch (client, 2026-12-18).
+ALSO = ['Aluminium', 'Copper + Brass', 'Monel + Nickel + Hastelloy + Phosphor Bronze']
 
 STEPS = ['Send your list', 'We source it', 'Checked to spec', 'You get a quote', 'Delivered to site']

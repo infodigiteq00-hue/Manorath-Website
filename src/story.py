@@ -360,10 +360,10 @@ def plant():
         P.extrude([circle(r, 32)], (x0, y, z), Z, Y, X, x1 - x0, caps=(False, False), step=24)
         for xf, n_ in ((x0 + 26, 1), (x1 - 34, -1)):
             P.extrude([circle(r + 9, 32)], (xf, y, z), Z, Y, X, 8)
-    shed, openings = factory_shed()
+    shed, openings, annex, annex_win = factory_shed()
     chim, smoke, smoke_box = chimney(480, -600, 760)
-    slab = Part().extrude([rect(1010, 14, -275, -7)], (-640, 0, 0), Z, Y, X, 1290)   # concrete floor plate
-    return _svg([(slab, 'c'), (base, 'c'), (shed, 's'), (openings, 's'), (chim, 's'), (P, 's')], smoke, smoke_box, staged=True)
+    slab = Part().extrude([rect(1010, 14, -275, -7)], (-760, 0, 0), Z, Y, X, 1410)   # concrete floor plate
+    return _svg([(slab, 'c'), (base, 'c'), (shed, 's'), (openings, 's'), (annex, 's'), (annex_win, 's'), (chim, 's'), (P, 's')], smoke, smoke_box, staged=True)
 
 
 def factory_shed():
@@ -376,13 +376,45 @@ def factory_shed():
         prof += [(xl, H + rise)] + ([(xl, H)] if k < n - 1 else [])
     shed = Part().extrude([prof], (0, 0, Z0), X, Y, Z, Z1 - Z0, step=40)
     shed.faces = [(l, nn, 'g' if nn[0] < -0.99 and min(q[1] for q in l[0]) >= H - 1 else c) for l, nn, c in shed.faces]
+    from iso import shade, view
+    fb, sb = shade(view(Z)), shade(view(NX))                                # front and side wall bands
     op = Part()
     zf = Z1 + 0.8
     rectf = lambda xa, xb, ya, yb, c: op.face([[(xa, ya, zf), (xb, ya, zf), (xb, yb, zf), (xa, yb, zf)]], Z, cls=c)
-    rectf(X0 + 30, X1 - 30, 214, 252, 'g')                                  # window band
-    for xa in (-470, -250, 120):                                            # roller-shutter bays
-        rectf(xa, xa + 130, 0, 160, 'h')
-    return shed, op
+    bays = [(-470, -340), (-250, -120), (120, 250)]
+    WB = (214, 252)
+    rectf(X0 + 30, X1 - 30, *WB, 'g')                                      # window band
+    for xa, xb in bays:                                                     # roller shutters: slats
+        for k in range(10):
+            rectf(xa, xb, k * 16, k * 16 + 16, 'h' if k % 2 else max(0, fb - 6))
+        rectf(xa - 6, xb + 6, 160, 166, max(0, fb - 3))                     # lintel
+    for x in range(int(X0) + 14, int(X1) - 8, 26):                          # cladding ribs, clear of doors and windows
+        door = any(xa - 8 <= x <= xb + 8 for xa, xb in bays)
+        for ya, yb in ((166 if door else 0, WB[0]), (WB[1], H - 4)):
+            if yb > ya:
+                rectf(x, x + 4, ya, yb, max(0, fb - 2))
+    xs = X0 - 0.8                                                           # side wall ribs
+    for z in range(int(Z0) + 14, int(Z1) - 8, 26):
+        op.face([[(xs, 0, z), (xs, 0, z + 4), (xs, H - 4, z + 4), (xs, H - 4, z)]], NX, cls=max(0, sb - 2))
+    for xa, xb in bays:                                                     # canopy over each bay
+        op.extrude([rect(xb - xa + 30, 6, (xa + xb) / 2, 176)], (0, 0, Z1), X, Y, Z, 46)
+
+    # office block against the side wall: flat roof with a parapet, windows and an entrance
+    ax0, ax1, az0, az1, ah = X0 - 150, X0, Z1 - 170, Z1, 150
+    annex = Part().extrude([rect(ax1 - ax0, ah, (ax0 + ax1) / 2, ah / 2)], (0, 0, az0), X, Y, Z, az1 - az0, step=30)
+    annex.extrude([rect(ax1 - ax0 + 8, 12, (ax0 + ax1) / 2, ah + 6)], (0, 0, az0 - 4), X, Y, Z, az1 - az0 + 8)
+    aw = Part()
+    zf2, xf2 = az1 + 0.8, ax0 - 0.8
+    for ya in (30, 92):                                                     # two rows of windows on the front
+        for xa in range(int(ax0) + 14, int(ax1) - 20, 34):
+            if ya == 30 and xa > ax0 + 80:
+                continue
+            aw.face([[(xa, ya, zf2), (xa + 24, ya, zf2), (xa + 24, ya + 38, zf2), (xa, ya + 38, zf2)]], Z, cls='g')
+    aw.face([[(ax0 + 96, 0, zf2), (ax0 + 136, 0, zf2), (ax0 + 136, 66, zf2), (ax0 + 96, 66, zf2)]], Z, cls='h')   # entrance
+    for ya in (30, 92):                                                     # windows on the side
+        for za in range(int(az0) + 14, int(az1) - 20, 34):
+            aw.face([[(xf2, ya, za), (xf2, ya, za + 24), (xf2, ya + 38, za + 24), (xf2, ya + 38, za)]], NX, cls='g')
+    return shed, op, annex, aw
 
 
 def chimney(cx, cz, top):

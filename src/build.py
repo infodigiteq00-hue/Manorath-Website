@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 from data import ALSO, GROUPS, MATERIALS, STEPS  # noqa: E402
 from story import SCENES, USES, plant, routes  # noqa: E402
 
-V = '72'   # cache-busting version for css/js: bump after changing them
+V = '73'   # cache-busting version for css/js: bump after changing them
 E = html.escape
 ARR = '<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
 # a line at the bottom of each scene: how these products work together on a site

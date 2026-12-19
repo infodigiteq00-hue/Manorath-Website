@@ -52,6 +52,17 @@
     sc.el.classList.toggle('is-done', p > 0.97);
   }
 
+  // the intro factory builds itself each time it comes into view
+  var build = story.querySelector('[data-build]');
+  if (build && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.intersectionRatio >= 0.35) build.classList.add('is-built');
+        else if (!e.isIntersecting) build.classList.remove('is-built');
+      });
+    }, { threshold: [0, 0.35] }).observe(build);
+  } else if (build) build.classList.add('is-built');
+
   var nav = story.querySelector('[data-metal-nav]'), chapters = $$('[data-chapter]', story), ticking = false;
   var bar = story.querySelector('[data-progress-bar]'), pct = story.querySelector('[data-progress]'), lastPr = -1;
   function update() {

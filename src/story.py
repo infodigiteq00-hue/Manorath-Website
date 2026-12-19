@@ -363,7 +363,7 @@ def plant():
     shed, openings = factory_shed()
     chim, smoke, smoke_box = chimney(480, -600, 760)
     slab = Part().extrude([rect(1010, 14, -275, -7)], (-640, 0, 0), Z, Y, X, 1290)   # concrete floor plate
-    return _svg([(slab, 'c'), (base, 'c'), (shed, 's'), (openings, 's'), (chim, 's'), (P, 's')], smoke, smoke_box)
+    return _svg([(slab, 'c'), (base, 'c'), (shed, 's'), (openings, 's'), (chim, 's'), (P, 's')], smoke, smoke_box, staged=True)
 
 
 def factory_shed():
@@ -405,7 +405,7 @@ def chimney(cx, cz, top):
 
 
 # ── 'We also deal in': one still per material, showing where it is mainly used ──
-def _svg(layers, extra='', extra_box=None):
+def _svg(layers, extra='', extra_box=None, staged=False):
     """layers: (part, class prefix) far to near. Prefix 's' takes the card's metal, 'b' its second metal.
     extra: markup drawn on top (smoke), extra_box its screen box so the view includes it."""
     import re
@@ -414,7 +414,7 @@ def _svg(layers, extra='', extra_box=None):
         svg, box = render(part)
         if pre != 's':
             svg = re.sub(r'class="s(\d+|h)"', lambda m: f'class="{pre}{m.group(1)}"', svg)
-        out.append(svg); boxes.append(box)
+        out.append(f'<g class="asm" style="--i:{len(out)}">{svg}</g>' if staged else svg); boxes.append(box)
     if extra_box:
         boxes.append(extra_box)
     x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes)

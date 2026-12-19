@@ -272,19 +272,43 @@ SCENES = [pipes_and_fittings, angles, sheets, bars]
 
 
 def routes():
-    """Pan-India: routes come in from every edge and meet at 'your site'. Each draws itself as you scroll."""
+    """Pan-India: a few routes come in from the right, top and bottom and meet at 'your site'.
+    The left is kept clear for the headline. Each route draws itself as you scroll."""
     rnd = random.Random(7)
-    W, H, cx, cy = 1000, 620, 500, 330
+    W, H, cx, cy = 1000, 620, 660, 300
     out = []
-    for k in range(16):
-        t = 2 * math.pi * k / 16 + rnd.uniform(-0.12, 0.12)
-        sx, sy = cx + 560 * math.cos(t), cy + 380 * math.sin(t)
-        mx, my = (sx + cx) / 2 + rnd.uniform(-90, 90), (sy + cy) / 2 + rnd.uniform(-70, 70)
-        a = round(0.04 + (k % 8) * 0.045, 3)
-        out.append(f'<path class="route" d="M{sx:.0f} {sy:.0f}Q{mx:.0f} {my:.0f} {cx} {cy}" pathLength="1" data-draw data-a="{a}" data-w="0.38"/>')
-        out.append(f'<circle class="route__dot" cx="{sx:.0f}" cy="{sy:.0f}" r="4"/>')
+    n = 8
+    for k in range(n):
+        t = math.radians(-120 + 240 * k / (n - 1)) + rnd.uniform(-0.08, 0.08)
+        sx, sy = cx + 520 * math.cos(t), cy + 380 * math.sin(t)
+        mx, my = (sx + cx) / 2 + rnd.uniform(-60, 60), (sy + cy) / 2 + rnd.uniform(-50, 50)
+        a = round(0.04 + k * 0.05, 3)
+        out.append(f'<path class="route" d="M{sx:.0f} {sy:.0f}Q{mx:.0f} {my:.0f} {cx} {cy}" pathLength="1" data-draw data-a="{a}" data-w="0.4"/>')
+        out.append(f'<circle class="route__dot" cx="{sx:.0f}" cy="{sy:.0f}" r="3.5"/>')
     return (f'<svg class="routes" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{"".join(out)}'
-            f'<g class="route__site"><circle cx="{cx}" cy="{cy}" r="44"/><circle cx="{cx}" cy="{cy}" r="10"/></g></svg>')
+            f'<g class="route__site"><circle cx="{cx}" cy="{cy}" r="34"/><circle cx="{cx}" cy="{cy}" r="8"/></g>'
+            f'<text class="route__label" x="{cx}" y="{cy + 60}" text-anchor="middle">YOUR SITE</text></svg>')
+
+
+def plant():
+    """A small plant built from what Manorath supplies: two tanks, a pipe rack in sections, and pipes between them."""
+    parts = []
+    for x, r, h in ((-430, 120, 400), (430, 100, 330)):                       # tanks
+        t = Part().extrude([circle(r, 72)], (x, 0, 0), X, Z, Y, h)
+        t.extrude([circle(r + 6, 72)], (x, h - 4, 0), X, Z, Y, 14)              # top rim
+        t.extrude([circle(r * 0.35, 48)], (x, h + 10, 0), X, Z, Y, 26)          # manhole on the roof
+        parts.append(t)
+    for x in (-220, 0, 220):                                                     # rack: two posts and a beam per bent
+        for z in (-90, 90):
+            parts.append(Part().extrude([rect(26, 26, x, z)], (0, 0, 0), X, Z, Y, 250))
+        parts.append(Part().extrude([rect(30, 26, 0, 263)], (x - 15, 0, -110), X, Y, Z, 220))
+    for z in (-110, 110):                                                        # side beams along the rack
+        parts.append(Part().extrude([rect(20, 20, z, 285)], (-240, 0, 0), Z, Y, X, 480))
+    for z, r in ((-50, 26), (10, 22), (62, 18)):                                 # pipes on the rack, tank to tank
+        parts.append(pipe_x(Part(), -312, 332, y=276 + r, z=z, ro=r, ri=r - 5))
+    parts.sort(key=_depth)
+    slab = Part().extrude([rect(420, 14, 0, -7)], (-600, 0, 0), Z, Y, X, 1200)   # concrete floor plate
+    return _svg([(slab, 'c')] + [(q, 's') for q in parts])
 
 
 

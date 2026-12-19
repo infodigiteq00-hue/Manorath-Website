@@ -199,14 +199,14 @@ em .hc { color: color-mix(in srgb, #fff2d0 calc(var(--h) * 100%), var(--hot)); }
 .story .scene__stage { padding-right: calc(var(--pad) + 240px); }
 .scene--source .scene__stage { display: block; padding: 0; }
 .routes { position: absolute; inset: 0; width: 100%; height: 100%; }
-.route { fill: none; stroke: var(--hot); stroke-width: 1.6; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: .75; }
+.route { fill: none; stroke: var(--hot); stroke-width: 1.2; stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: .5; }
 .route__dot { fill: rgba(242, 240, 234, .35); }
 .route__site circle:first-child { fill: none; stroke: var(--gold); stroke-width: 1.5; animation: site 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .route__site circle:last-child { fill: var(--hot); }
 @keyframes site { 50% { transform: scale(1.25); opacity: .4; } }
 .source__copy { position: absolute; left: var(--pad); bottom: 12vh; display: grid; gap: 16px; max-width: 760px; }
 .source__copy .mono { color: var(--hot); }
-.source__site { position: absolute; left: 50%; top: calc(53% + 52px); transform: translateX(-50%); color: var(--gold-lt); }
+.route__label { font: 500 13px var(--mono); letter-spacing: .14em; fill: var(--gold-lt); }
 
 /* the product story: light, tinted by the material picked (colours generated in index.html) */
 .story { position: relative; color: var(--ink);
@@ -215,7 +215,20 @@ em .hc { color: color-mix(in srgb, #fff2d0 calc(var(--h) * 100%), var(--hot)); }
   background-image: radial-gradient(ellipse 60% 55% at 66% 52%, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, 0) 70%), linear-gradient(180deg, var(--sbg, #eef2f6) 0%, var(--sbg2, #dde4ec) 100%);
   transition: background-color .6s; }
 .story::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(21, 24, 28, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(21, 24, 28, .035) 1px, transparent 1px); background-size: 60px 60px; }
-.story__head { position: relative; padding: clamp(110px, 13vw, 180px) var(--pad) 40px; max-width: 1400px; margin: 0 auto; display: grid; gap: 18px; }
+.story__head { position: relative; min-height: 100vh; padding: 120px calc(var(--pad) + 240px) 80px var(--pad); max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; }
+.story__intro { display: grid; gap: 20px; }
+.story__intro h2 { font-size: clamp(36px, 4vw, 60px); }
+.c0,.c1,.c2,.c3,.c4,.c5,.c6,.c7 { fill: #c9ccce; stroke: #c9ccce; } .c8,.c9,.c10,.c11,.c12,.c13,.c14,.c15 { fill: #dfe1e3; stroke: #dfe1e3; }
+.story__intro > p:not(.mono) { color: var(--dim); max-width: 48ch; font-size: 17px; }
+.story__down { justify-self: start; display: inline-flex; gap: 10px; align-items: center; padding: 14px 0; border-bottom: 2px solid var(--acc); color: var(--ink); font: 600 15px var(--head); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; }
+.story__down span { transition: transform .3s var(--e); }
+.story__down:hover span { transform: translateY(4px); }
+.story__plant svg { display: block; width: 100%; height: auto; max-height: 70vh; }
+.metal__progress { display: grid; gap: 8px; padding-top: 8px; }
+.metal__progress i { display: block; height: 4px; background: rgba(21, 24, 28, .1); }
+.metal__progress b { display: block; height: 100%; width: 0; background: var(--maroon); }
+.metal__progress span { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: rgba(21, 24, 28, .6); }
+.metal__progress em { font-style: normal; color: #15181c; }
 .story__head .mono { color: var(--acc); }
 .story__head h2 em, .scene__cap h2 em { color: var(--acc); }
 .story__hint { color: var(--dim); max-width: 62ch; }
@@ -361,6 +374,8 @@ em .hc { color: color-mix(in srgb, #fff2d0 calc(var(--h) * 100%), var(--hot)); }
   .metal__switch button + button { border-top: 0; border-left: 1px solid rgba(21, 24, 28, .1); }
   .metal__chapters { display: none; }
   .also { padding: 40px var(--pad) 140px; }
+  .story__head { grid-template-columns: 1fr; padding: 110px var(--pad) 60px; min-height: 0; }
+  .metal__progress { display: none; }
   .also__list { grid-template-columns: 1fr; }
   .scene__used { right: var(--pad); bottom: 100px; flex-direction: column; gap: 4px; font-size: 14px; }
   .story .scene__stage { padding-right: var(--pad); }

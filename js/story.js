@@ -53,6 +53,7 @@
   }
 
   var nav = story.querySelector('[data-metal-nav]'), chapters = $$('[data-chapter]', story), ticking = false;
+  var bar = story.querySelector('[data-progress-bar]'), pct = story.querySelector('[data-progress]'), lastPr = -1;
   function update() {
     ticking = false;
     var vh = window.innerHeight;
@@ -65,6 +66,12 @@
     // the portfolio switch shows while the product story is on screen
     var sr = story.getBoundingClientRect();
     nav.classList.toggle('is-on', sr.top < vh * 0.6 && sr.bottom > vh * 0.4);
+    // how much of the product list has been scrolled through: first scene top → end of the story
+    if (bar) {
+      var first = scenes[1] ? scenes[1].el.getBoundingClientRect().top : sr.top;
+      var pr = Math.round(100 * clamp((vh * 0.5 - first) / Math.max(1, sr.bottom - first)));
+      if (pr !== lastPr) { lastPr = pr; bar.style.width = pr + '%'; pct.textContent = pr; }
+    }
     chapters.forEach(function (a) {
       var r = document.getElementById(a.dataset.chapter).getBoundingClientRect();
       a.classList.toggle('is-on', r.top <= vh * 0.5 && r.bottom > vh * 0.5);

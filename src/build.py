@@ -12,9 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from data import ALSO, GROUPS, MATERIALS, STEPS  # noqa: E402
-from story import SCENES, USES, routes  # noqa: E402
+from story import SCENES, USES, plant, routes  # noqa: E402
 
-V = '70'   # cache-busting version for css/js: bump after changing them
+V = '71'   # cache-busting version for css/js: bump after changing them
 E = html.escape
 ARR = '<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
 # a line at the bottom of each scene: how these products work together on a site
@@ -144,7 +144,7 @@ def build_html():
     blocks = dict(v=V, arr=ARR, ticker=ticker(), story=story(), chapters=chapters(), routes=routes(), steps=steps(),
                   metals=metals(), material_css=material_css(),
                   options=''.join(f'<option>{E(n)}</option>' for n in [m['name'] for m in MATERIALS + ALSO]),
-                  also=also())
+                  also=also(), plant=plant())
     out = re.sub(r'\{\{(\w+)\}\}', lambda m: blocks[m.group(1)], src)
     open(os.path.join(ROOT, 'index.html'), 'w').write(out)
 

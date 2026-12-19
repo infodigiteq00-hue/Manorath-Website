@@ -112,16 +112,19 @@
         <p class="mono">All-over industrial raw material supplying</p>
         <h2>Sourced pan-India.<br><em>Delivered to your site.</em></h2>
       </div>
-      <p class="source__site mono" aria-hidden="true">Your site</p>
     </div>
   </section>
 
   <!-- 3 · the products: one story per portfolio. Scroll down and it assembles; scroll up and it comes apart -->
   <div class="story" id="products" data-story data-metal="ss">
     <div class="story__head">
-      <p class="mono">What we supply</p>
-      <h2>Two steels. One supplier.<br><em>Everything a plant needs, end to end.</em></h2>
-      <p class="story__hint">Pick S.S. or M.S. on the right, then scroll and watch it come together.</p>
+      <div class="story__intro">
+        <p class="mono">What we supply</p>
+        <h2>Two steels. One supplier.<br><em>Everything a plant needs, end to end.</em></h2>
+        <p>Pipe, fittings, structure, sheet and bar: in S.S. or M.S., and in Aluminium, Copper + Brass and Monel &amp; nickel alloys. Whatever your plant needs, the whole solution comes from one place.</p>
+        <a class="story__down" href="#p-pipe">Scroll below to see our product list <span aria-hidden="true">&darr;</span></a>
+      </div>
+      <div class="story__plant">{{plant}}</div>
     </div>
 {{story}}
     <div class="also">
@@ -135,6 +138,7 @@
     <nav class="metal" aria-label="Portfolio" data-metal-nav>
       <div class="metal__switch" role="group" aria-label="Choose a material">{{metals}}</div>
       <div class="metal__chapters">{{chapters}}</div>
+      <div class="metal__progress" aria-hidden="true"><i><b data-progress-bar></b></i><span><em data-progress>0</em>% covered</span></div>
     </nav>
   </div>
 

@@ -290,25 +290,78 @@ def routes():
             f'<text class="route__label" x="{cx}" y="{cy + 60}" text-anchor="middle">YOUR SITE</text></svg>')
 
 
+def revolve(p, cx, cz, prof, n=72):
+    """A surface of revolution round a vertical axis at (cx, cz). prof: (radius, height) points, bottom to top."""
+    for (r0, y0), (r1, y1) in zip(prof, prof[1:]):
+        dr, dy = r1 - r0, y1 - y0
+        L = math.hypot(dr, dy) or 1
+        nr, ny = dy / L, -dr / L                                    # outward normal in the profile plane
+        for j in range(n):
+            f0, f1 = 2 * math.pi * j / n, 2 * math.pi * (j + 1) / n
+            fm = (f0 + f1) / 2
+            q = lambda r, y, f: (cx + r * math.cos(f), y, cz + r * math.sin(f))
+            p.face([[q(r0, y0, f0), q(r0, y0, f1), q(r1, y1, f1), q(r1, y1, f0)]], (nr * math.cos(fm), ny, nr * math.sin(fm)))
+    return p
+
+
+def _wall(r, y0, y1, step=40):
+    k = max(1, round((y1 - y0) / step))
+    return [(r, y0 + (y1 - y0) * i / k) for i in range(k + 1)]
+
+
 def plant():
-    """A small plant built from what Manorath supplies: two tanks, a pipe rack in sections, and pipes between them."""
-    parts = []
-    for x, r, h in ((-430, 120, 400), (430, 100, 330)):                       # tanks
-        t = Part().extrude([circle(r, 72)], (x, 0, 0), X, Z, Y, h)
-        t.extrude([circle(r + 6, 72)], (x, h - 4, 0), X, Z, Y, 14)              # top rim
-        t.extrude([circle(r * 0.35, 48)], (x, h + 10, 0), X, Z, Y, 26)          # manhole on the roof
-        parts.append(t)
-    for x in (-220, 0, 220):                                                     # rack: two posts and a beam per bent
-        for z in (-90, 90):
-            parts.append(Part().extrude([rect(26, 26, x, z)], (0, 0, 0), X, Z, Y, 250))
-        parts.append(Part().extrude([rect(30, 26, 0, 263)], (x - 15, 0, -110), X, Y, Z, 220))
-    for z in (-110, 110):                                                        # side beams along the rack
-        parts.append(Part().extrude([rect(20, 20, z, 285)], (-240, 0, 0), Z, Y, X, 480))
-    for z, r in ((-50, 26), (10, 22), (62, 18)):                                 # pipes on the rack, tank to tank
-        parts.append(pipe_x(Part(), -312, 332, y=276 + r, z=z, ro=r, ri=r - 5))
-    parts.sort(key=_depth)
-    slab = Part().extrude([rect(420, 14, 0, -7)], (-600, 0, 0), Z, Y, X, 1200)   # concrete floor plate
-    return _svg([(slab, 'c')] + [(q, 's') for q in parts])
+    """A small plant built from what Manorath supplies: two storage tanks on plinths, an I-beam pipe rack,
+    and three pipes on the rack running from tank to tank, flanged at the nozzles. One part, so every
+    small face sorts against every other and nothing shows through."""
+    P = Part()
+    # tank A: plinth, shell, domed roof, roof nozzle
+    ax, az, ar, ah = -440, -10, 124, 330
+    dome = [(ar * math.cos(t), ah + 64 * math.sin(t)) for t in [i * math.pi / 2 / 8 for i in range(1, 9)]]
+    base = Part()                                                       # concrete plinths
+    revolve(base, ax, az, [(142, 0), (142, 18), (0, 18)])
+    revolve(P, ax, az, _wall(ar, 18, ah) + dome)
+    revolve(P, ax, az, [(22, ah + 58), (22, ah + 84), (30, ah + 84), (30, ah + 92), (0, ah + 92)], n=32)
+    # tank B: plinth, shell, cone roof
+    bx, bz, br, bh = 450, -30, 104, 280
+    revolve(base, bx, bz, [(120, 0), (120, 16), (0, 16)])
+    revolve(P, bx, bz, _wall(br, 16, bh) + [(br * 0.5, bh + 34), (0, bh + 46)])
+    # caged ladder up tank A, on the side facing the camera
+    f = math.radians(112)
+    ux, uz = math.cos(f), math.sin(f)                                    # out from the tank
+    tx, tz = -uz, ux                                                     # along the shell
+    def box(c, a, b, h, y0, y1):
+        cx_, cz_ = ax + c[0], az + c[1]
+        pts = [(cx_ + sx * a * tx + sz * b * ux, cz_ + sx * a * tz + sz * b * uz) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        P.extrude([pts], (0, y0, 0), X, Z, Y, y1 - y0, step=30)
+    R0 = ar + 14
+    for side in (-1, 1):
+        box((R0 * ux + side * 13 * tx, R0 * uz + side * 13 * tz), 2.5, 2.5, 0, 18, ah + 30)
+    for k in range(int((ah - 30) / 26)):
+        y = 40 + k * 26
+        cx_, cz_ = ax + R0 * ux, az + R0 * uz
+        P.extrude([[(cx_ - 13 * tx - 1.5 * ux, cz_ - 13 * tz - 1.5 * uz), (cx_ + 13 * tx - 1.5 * ux, cz_ + 13 * tz - 1.5 * uz),
+                    (cx_ + 13 * tx + 1.5 * ux, cz_ + 13 * tz + 1.5 * uz), (cx_ - 13 * tx + 1.5 * ux, cz_ - 13 * tz + 1.5 * uz)]], (0, y, 0), X, Z, Y, 3)
+    # pipe rack: three bents of I-beams, ties along x at the top
+    t, b_, d = 5, 24, 24
+    ibeam = [(-b_ / 2, -d / 2), (b_ / 2, -d / 2), (b_ / 2, -d / 2 + t), (t / 2, -d / 2 + t), (t / 2, d / 2 - t), (b_ / 2, d / 2 - t),
+             (b_ / 2, d / 2), (-b_ / 2, d / 2), (-b_ / 2, d / 2 - t), (-t / 2, d / 2 - t), (-t / 2, -d / 2 + t), (-b_ / 2, -d / 2 + t)]
+    top = 250
+    for x in (-210, 0, 210):
+        for z in (-70, 70):
+            P.extrude([[(u + x, v + z) for u, v in ibeam]], (0, 0, 0), X, Z, Y, top, step=25)
+        P.extrude([[(u + 0, v + top + d / 2) for u, v in [(q[1], q[0]) for q in ibeam]]], (x, 0, -95), X, Y, Z, 190, step=25)
+    for z in (-70, 70):
+        P.extrude([[(u + z, v + top + d / 2) for u, v in [(q[1], q[0]) for q in ibeam]]], (-232, 0, 0), Z, Y, X, 464, step=24)
+    # pipes on the rack, tank shell to tank shell, with a flange at each nozzle
+    for z, r in ((-42, 22), (4, 18), (46, 15)):
+        y = top + d + r
+        x0 = ax + math.sqrt(ar ** 2 - (z - az) ** 2) - 4
+        x1 = bx - math.sqrt(br ** 2 - (z - bz) ** 2) + 4
+        P.extrude([circle(r, 32)], (x0, y, z), Z, Y, X, x1 - x0, caps=(False, False), step=24)
+        for xf, n_ in ((x0 + 26, 1), (x1 - 34, -1)):
+            P.extrude([circle(r + 9, 32)], (xf, y, z), Z, Y, X, 8)
+    slab = Part().extrude([rect(440, 14, 0, -7)], (-640, 0, 0), Z, Y, X, 1290)   # concrete floor plate
+    return _svg([(slab, 'c'), (base, 'c'), (P, 's')])
 
 
 

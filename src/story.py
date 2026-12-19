@@ -360,14 +360,54 @@ def plant():
         P.extrude([circle(r, 32)], (x0, y, z), Z, Y, X, x1 - x0, caps=(False, False), step=24)
         for xf, n_ in ((x0 + 26, 1), (x1 - 34, -1)):
             P.extrude([circle(r + 9, 32)], (xf, y, z), Z, Y, X, 8)
-    slab = Part().extrude([rect(440, 14, 0, -7)], (-640, 0, 0), Z, Y, X, 1290)   # concrete floor plate
-    return _svg([(slab, 'c'), (base, 'c'), (P, 's')])
+    shed, openings = factory_shed()
+    chim, smoke, smoke_box = chimney(480, -600, 760)
+    slab = Part().extrude([rect(1010, 14, -275, -7)], (-640, 0, 0), Z, Y, X, 1290)   # concrete floor plate
+    return _svg([(slab, 'c'), (base, 'c'), (shed, 's'), (openings, 's'), (chim, 's'), (P, 's')], smoke, smoke_box)
+
+
+def factory_shed():
+    """The main shed behind the tank yard: clad walls and a sawtooth roof whose glazed faces catch the light."""
+    X0, X1, Z0, Z1, H, n, rise = -560, 340, -720, -380, 300, 5, 80
+    tw = (X1 - X0) / n
+    prof = [(X0, 0), (X1, 0), (X1, H)]
+    for k in range(n):
+        xl = X1 - (k + 1) * tw
+        prof += [(xl, H + rise)] + ([(xl, H)] if k < n - 1 else [])
+    shed = Part().extrude([prof], (0, 0, Z0), X, Y, Z, Z1 - Z0, step=40)
+    shed.faces = [(l, nn, 'g' if nn[0] < -0.99 and min(q[1] for q in l[0]) >= H - 1 else c) for l, nn, c in shed.faces]
+    op = Part()
+    zf = Z1 + 0.8
+    rectf = lambda xa, xb, ya, yb, c: op.face([[(xa, ya, zf), (xb, ya, zf), (xb, yb, zf), (xa, yb, zf)]], Z, cls=c)
+    rectf(X0 + 30, X1 - 30, 214, 252, 'g')                                  # window band
+    for xa in (-470, -250, 120):                                            # roller-shutter bays
+        rectf(xa, xa + 130, 0, 160, 'h')
+    return shed, op
+
+
+def chimney(cx, cz, top):
+    """A tapering stack with maroon bands near the top, a lip, and smoke drifting off it."""
+    from iso import shade, view, screen
+    rr = lambda y: 46 - 14 * y / top
+    ys = [i * 40 for i in range(int(top / 40) + 1)]
+    c = Part()
+    for y0, y1 in zip(ys, ys[1:]):
+        seg = revolve(Part(), cx, cz, [(rr(y0), y0), (rr(y1), y1)], n=40)
+        red = y0 >= top - 200 and ((y0 - (top - 200)) // 40) % 2 == 0
+        c.faces += [(l, nn, f'r{shade(view(nn))}' if red else cl) for l, nn, cl in seg.faces]
+    revolve(c, cx, cz, [(rr(top) + 6, top - 10), (rr(top) + 6, top + 4), (rr(top) - 4, top + 4)], n=40)
+    sx, sy = screen((cx, top + 4, cz))
+    puffs = ''.join(f'<circle class="puff" cx="{sx:.0f}" cy="{sy:.0f}" r="{22 + k % 3 * 5}" style="animation-delay:-{k * 1.1:.1f}s"/>' for k in range(7))
+    smoke = (f'<defs><filter id="soft" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="7"/></filter></defs>'
+             f'<g class="smoke" filter="url(#soft)">{puffs}</g>')
+    return c, smoke, (sx - 60, sy - 380, sx + 260, sy)
 
 
 
 # ── 'We also deal in': one still per material, showing where it is mainly used ──
-def _svg(layers):
-    """layers: (part, class prefix) far to near. Prefix 's' takes the card's metal, 'b' its second metal."""
+def _svg(layers, extra='', extra_box=None):
+    """layers: (part, class prefix) far to near. Prefix 's' takes the card's metal, 'b' its second metal.
+    extra: markup drawn on top (smoke), extra_box its screen box so the view includes it."""
     import re
     out, boxes = [], []
     for part, pre in layers:
@@ -375,11 +415,13 @@ def _svg(layers):
         if pre != 's':
             svg = re.sub(r'class="s(\d+|h)"', lambda m: f'class="{pre}{m.group(1)}"', svg)
         out.append(svg); boxes.append(box)
+    if extra_box:
+        boxes.append(extra_box)
     x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes)
     x1 = max(b[2] for b in boxes); y1 = max(b[3] for b in boxes)
     pad = 20
     return (f'<svg viewBox="{x0 - pad:.0f} {y0 - pad:.0f} {x1 - x0 + 2 * pad:.0f} {y1 - y0 + 2 * pad:.0f}" aria-hidden="true">'
-            + ''.join(out) + '</svg>')
+            + ''.join(out) + extra + '</svg>')
 
 
 def _depth(part):

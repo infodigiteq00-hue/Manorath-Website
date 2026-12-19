@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 from data import ALSO, GROUPS, MATERIALS, STEPS  # noqa: E402
 from story import SCENES, USES, plant, routes  # noqa: E402
 
-V = '71'   # cache-busting version for css/js: bump after changing them
+V = '72'   # cache-busting version for css/js: bump after changing them
 E = html.escape
 ARR = '<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
 # a line at the bottom of each scene: how these products work together on a site
@@ -66,6 +66,8 @@ def material_css():
         out.append(f'.story[data-metal="{m["key"]}"] .m-{m["key"]}{{display:inline}}')
     out.append('.story [class^="m-"]{display:none}')
     out.append(''.join(f'.s{i}{{fill:var(--m{i});stroke:var(--m{i})}}.b{i}{{fill:var(--b{i});stroke:var(--b{i})}}' for i in range(16)))
+    red = ['#3d0d12', '#5e141c', '#7d1c26', '#9c2a33', '#bd4a50', '#e08a8c']                # chimney bands: brand maroon
+    out.append(''.join(f'.sr{i}{{fill:{c};stroke:{c}}}' for i, c in enumerate(lerp_hex(red[min(int(f), 4)], red[min(int(f), 4) + 1], f - min(int(f), 4)) for f in (j / 15 * 5 for j in range(16)))))
     return '<style>' + ''.join(out) + '</style>'
 
 

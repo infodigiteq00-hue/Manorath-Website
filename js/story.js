@@ -65,6 +65,49 @@
 
   var nav = story.querySelector('[data-metal-nav]'), chapters = $$('[data-chapter]', story), ticking = false;
   var bar = story.querySelector('[data-progress-bar]'), pct = story.querySelector('[data-progress]'), lastPr = -1;
+
+  /* the metal choice: each big card shrinks into its button in the switch, then the switch shows itself working once */
+  var pick = story.querySelector('[data-pick-scene]'), pickHead = pick.querySelector('[data-pick-head]'), pickAfter = pick.querySelector('[data-pick-after]');
+  var cards = $$('[data-pick]', pick).map(function (el) {
+    var k = el.dataset.pick;
+    return { el: el, lab: el.querySelector('.pick__lab'), pic: el.querySelector('.pick__pic'), key: k, to: story.querySelector(k === 'more' ? '[data-metal-more]' : '[data-metal-set="' + k + '"]') };
+  });
+  var LAND = 0.55, docked = false, taught = false, lessons = [];
+  function measurePick() {
+    var st = pick.firstElementChild.getBoundingClientRect(), big = window.innerWidth > 1000 ? 1.6 : 1.3;
+    cards.forEach(function (c) {
+      var s = c.el.parentNode.getBoundingClientRect(), t = c.to.getBoundingClientRect();
+      c.w = s.width; c.h = s.height; c.big = big;
+      c.tx = t.left - s.left; c.ty = t.top - (s.top - st.top); c.tw = t.width; c.th = t.height;
+    });
+  }
+  function stopLesson() { lessons.forEach(clearTimeout); lessons = []; taught = true; }
+  function teach() {
+    if (taught || reduced) return;
+    taught = true;
+    var was = story.dataset.metal, other = was === 'ss' ? 'ms' : 'ss', sw = nav.querySelector('.metal__switch');
+    sw.classList.add('is-taught');
+    lessons = [setTimeout(function () { setMetal(other, true); }, 900), setTimeout(function () { setMetal(was, true); }, 2500), setTimeout(function () { sw.classList.remove('is-taught'); }, 2600)];
+  }
+  function placePick(vh) {
+    if (reduced) { docked = pick.getBoundingClientRect().top < vh * 0.6; return; }
+    var r = pick.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - vh));
+    cards.forEach(function (c, i) {
+      var q = ease(clamp((p - 0.14 - i * 0.04) / (LAND - 0.22))), m = function (a, b) { return a + (b - a) * q; };
+      c.el.style.left = m(0, c.tx).toFixed(1) + 'px'; c.el.style.top = m(0, c.ty).toFixed(1) + 'px';
+      c.el.style.width = m(c.w, c.tw).toFixed(1) + 'px'; c.el.style.height = m(c.h, c.th).toFixed(1) + 'px';
+      c.lab.style.transform = 'scale(' + m(c.big, 1).toFixed(3) + ')';
+      c.pic.style.opacity = clamp(1 - q * 1.7);
+      c.el.classList.toggle('is-chosen', q > 0.85 && c.key === story.dataset.metal);
+    });
+    pickHead.style.opacity = 1 - clamp((p - 0.14) / 0.14);
+    var f = ease(clamp((p - LAND + 0.17) / 0.15));
+    pickAfter.style.opacity = f; pickAfter.style.transform = 'translateY(' + ((1 - f) * 24).toFixed(1) + 'px)';
+    docked = p >= LAND;
+    pick.classList.toggle('is-docked', docked);
+    if (docked && p < 1) teach();
+  }
+
   function update() {
     ticking = false;
     var vh = window.innerHeight;
@@ -76,7 +119,8 @@
     });
     // the portfolio switch shows while the product story is on screen
     var sr = story.getBoundingClientRect();
-    nav.classList.toggle('is-on', sr.top < vh * 0.6 && sr.bottom > vh * 0.4);
+    placePick(vh);
+    nav.classList.toggle('is-on', docked && sr.bottom > vh * 0.4);
     // how much of the product list has been scrolled through: first scene top → end of the story
     if (bar) {
       var first = scenes[1] ? scenes[1].el.getBoundingClientRect().top : sr.top;
@@ -90,21 +134,27 @@
   }
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', function () { measure(); onScroll(); });
+  window.addEventListener('resize', function () { measure(); measurePick(); onScroll(); });
 
   /* ── the S.S. / M.S. switch ── */
   var buttons = $$('[data-metal-set]', story);
-  function setMetal(m) {
+  function setMetal(m, demo) {
     if (story.dataset.metal === m) return;
     story.dataset.metal = m;
     buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.metalSet === m)); });
-    try { localStorage.setItem('me-metal', m); } catch (e) {}
+    if (!demo) try { localStorage.setItem('me-metal', m); } catch (e) {}
     if (!reduced) { story.classList.remove('is-swap'); void story.offsetWidth; story.classList.add('is-swap'); }
   }
-  buttons.forEach(function (b) { b.addEventListener('click', function () { setMetal(b.dataset.metalSet); }); });
+  buttons.forEach(function (b) { b.addEventListener('click', function () { stopLesson(); setMetal(b.dataset.metalSet); }); });
+  cards.forEach(function (c) {
+    if (c.key !== 'more') c.el.addEventListener('click', function () {   // choosing a big card also carries you on to the switch
+      stopLesson(); setMetal(c.key);
+      if (!reduced) window.scrollTo({ top: pick.getBoundingClientRect().top + window.scrollY + (pick.offsetHeight - window.innerHeight) * 0.72, behavior: 'smooth' });
+    });
+  });
   try { var saved = localStorage.getItem('me-metal'); if (saved && buttons.some(function (b) { return b.dataset.metalSet === saved; })) setMetal(saved); story.classList.remove('is-swap'); } catch (e) {}
 
   if (reduced) story.classList.add('is-static');
-  measure(); update();
-  window.addEventListener('load', function () { measure(); update(); });
+  measure(); measurePick(); update();
+  window.addEventListener('load', function () { measure(); measurePick(); update(); });
 })();

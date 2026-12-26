@@ -271,23 +271,77 @@ def bars():
 SCENES = [pipes_and_fittings, angles, sheets, bars]
 
 
-def routes():
-    """Pan-India: a few routes come in from the right, top and bottom and meet at 'your site'.
-    The left is kept clear for the headline. Each route draws itself as you scroll."""
-    rnd = random.Random(7)
-    W, H, cx, cy = 1000, 620, 660, 300
-    out = []
-    n = 8
-    for k in range(n):
-        t = math.radians(-120 + 240 * k / (n - 1)) + rnd.uniform(-0.08, 0.08)
-        sx, sy = cx + 520 * math.cos(t), cy + 380 * math.sin(t)
-        mx, my = (sx + cx) / 2 + rnd.uniform(-60, 60), (sy + cy) / 2 + rnd.uniform(-50, 50)
-        a = round(0.04 + k * 0.05, 3)
-        out.append(f'<path class="route" d="M{sx:.0f} {sy:.0f}Q{mx:.0f} {my:.0f} {cx} {cy}" pathLength="1" data-draw data-a="{a}" data-w="0.4"/>')
-        out.append(f'<circle class="route__dot" cx="{sx:.0f}" cy="{sy:.0f}" r="3.5"/>')
-    return (f'<svg class="routes" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{"".join(out)}'
-            f'<g class="route__site"><circle cx="{cx}" cy="{cy}" r="34"/><circle cx="{cx}" cy="{cy}" r="8"/></g>'
-            f'<text class="route__label" x="{cx}" y="{cy + 60}" text-anchor="middle">YOUR SITE</text></svg>')
+# India, traced by hand as (lon, lat), clockwise from Kutch, with J&K and Ladakh as on the official Indian map
+INDIA = [(68.2,23.6),(68.8,24.3),(70.0,24.2),(70.6,24.4),(71.0,24.45),(70.7,25.7),(70.2,26.5),(69.5,27.0),(70.4,28.0),(71.9,27.9),
+         (72.9,29.0),(73.4,29.95),(74.6,31.0),(74.5,31.7),(75.3,32.3),(74.6,32.8),(73.9,32.9),(73.6,33.2),(73.6,34.2),(73.4,34.8),
+         (73.9,35.1),(72.7,35.7),(72.5,36.2),(73.2,36.7),(74.0,36.85),(74.7,37.05),(75.4,36.95),(76.1,36.6),(77.0,36.0),(77.9,35.5),
+         (78.6,35.7),(79.6,35.85),(80.3,35.5),(80.2,34.7),(79.6,34.4),(78.9,33.6),(79.3,32.7),(78.5,32.4),(78.7,31.5),(79.3,31.1),
+         (80.2,30.6),(81.0,30.2),(80.4,29.7),(80.1,28.9),(81.1,28.4),(83.3,27.4),(85.2,26.8),(86.0,26.6),(87.2,26.4),(88.1,26.45),
+         (88.1,27.9),(88.8,28.0),(88.9,27.3),(89.7,26.75),(91.9,26.85),(92.1,27.3),(91.6,27.8),(92.6,28.0),(93.5,28.7),(94.6,29.3),
+         (96.1,29.4),(96.5,28.9),(97.3,28.3),(96.9,27.7),(97.0,27.2),(96.0,26.6),(95.1,26.0),(94.6,25.1),(94.2,23.9),(93.3,24.0),
+         (93.3,23.0),(92.9,22.0),(92.5,22.9),(92.2,23.7),(91.9,23.4),(91.6,22.95),(91.2,23.6),(91.2,24.1),(92.1,24.4),(92.4,24.95),
+         (91.0,25.2),(89.85,25.3),(89.8,26.0),(89.0,26.25),(88.5,26.3),(88.1,25.8),(89.0,25.25),(88.1,24.9),(88.1,24.5),(88.75,24.2),
+         (88.6,23.6),(88.9,23.0),(89.05,21.9),(88.1,21.7),(87.1,21.5),(86.9,20.8),(86.4,20.0),(85.2,19.5),(84.1,18.3),(82.4,16.8),
+         (82.2,16.5),(81.2,16.0),(80.7,15.7),(80.1,15.6),(80.1,14.0),(80.3,13.2),(79.9,12.0),(79.8,10.4),(78.9,9.6),(78.2,8.8),
+         (77.55,8.1),(76.6,8.9),(76.2,10.0),(75.7,11.4),(74.8,12.9),(74.1,14.8),(73.4,16.0),(72.9,18.8),(72.8,20.0),(72.7,21.0),
+         (72.6,22.2),(72.2,21.9),(72.1,21.2),(71.0,20.75),(70.2,21.0),(69.0,22.25),(70.2,22.55),(70.4,22.95),(69.5,22.8),(68.6,23.2)]
+ISLES = [[(92.8,13.5),(93.05,13.2),(92.95,12.2),(92.7,11.6),(92.6,12.3)], [(92.45,10.85),(92.6,10.7),(92.5,10.5),(92.35,10.7)],
+         [(93.7,7.35),(93.95,7.1),(93.9,6.8),(93.7,7.0)], [(92.75,9.25),(92.85,9.15),(92.8,9.05)], [(72.6,11.1),(72.7,10.95),(72.6,10.85)],
+         [(73.0,8.35),(73.1,8.28),(73.0,8.2)], [(72.15,11.7),(72.25,11.6),(72.15,11.5)]]
+
+
+def india():
+    """India cut from one thick steel plate. It lies still; as you scroll the plate catches the light."""
+    rnd = random.Random(3)
+    k = 22
+    def rough(pts, rounds, amp):                                        # small breaks between the traced points, like a real coast
+        for _ in range(rounds):
+            out = []
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+                d = rnd.uniform(-amp, amp)
+                out += [(x0, y0), ((x0 + x1) / 2 - (y1 - y0) * d, (y0 + y1) / 2 + (x1 - x0) * d)]
+            pts = out
+        return pts
+    def path(pts):
+        q = []
+        for lon, lat in pts:
+            x, y = (lon - 82) * math.cos(math.radians(22)) * k, -(lat - 22) * k
+            q.append(f'{x + y * 0.10:.1f} {y * 0.94:.1f}')              # leaned back a little
+        return 'M' + 'L'.join(q) + 'Z'
+    d = path(rough(INDIA, 2, 0.11))
+    isles = ''.join(path(i) for i in ISLES)
+    edge = ''.join(f'<use href="#in-main" y="{y}"/>' for y in range(18, 0, -2)) + '<use href="#in-isles" y="4"/>'
+    return (f'<svg class="india" viewBox="-345 -350 690 740" aria-hidden="true"><defs><path id="in-main" d="{d}"/><path id="in-isles" d="{isles}"/><g id="in-shape"><use href="#in-main"/><use href="#in-isles"/></g>'
+            '<linearGradient id="in-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343a42"/><stop offset="1" stop-color="#1d2126"/></linearGradient>'
+            '<linearGradient id="in-lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f5f7"/><stop offset=".35" stop-color="#b9c0c8"/><stop offset=".6" stop-color="#dfe3e7"/><stop offset="1" stop-color="#7e8791"/></linearGradient>'
+            '<pattern id="in-brush" width="240" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)"><path d="M0 1H240M30 3.5H210M0 5.5H150" stroke="#fff" stroke-opacity=".10" stroke-width=".8"/><path d="M0 2.4H180M70 4.6H240" stroke="#000" stroke-opacity=".07" stroke-width=".8"/></pattern></defs>'
+            f'<g class="india__edge">{edge}</g><g class="india__edge india__edge--lit" data-a="0.05" data-w="0.6">{edge}</g>'
+            '<use href="#in-shape" fill="url(#in-dark)"/>'
+            '<use href="#in-shape" fill="url(#in-lit)" data-a="0.05" data-w="0.6"/>'
+            '<use href="#in-shape" class="india__rim"/><use href="#in-shape" fill="url(#in-brush)"/></svg>')
+
+
+def metal_sample():
+    """What the metal-choice cards show: three pipes stacked, a beam and a square tube beside them. Takes the colours of its card."""
+    P = Part()
+    L = 330
+    for x, y in ((-62, 60), (62, 60), (0, 167)):
+        P.extrude([[(u + x, v + y) for u, v in circle(60, 56)], [(u + x, v + y) for u, v in circle(47, 56)]], (0, 0, -L / 2), X, Y, Z, L)
+    beam = Part()
+    w, h, t = 110, 150, 14
+    beam.extrude([[(-w/2, 0), (w/2, 0), (w/2, t), (t/2, t), (t/2, h - t), (w/2, h - t), (w/2, h), (-w/2, h), (-w/2, h - t), (-t/2, h - t), (-t/2, t), (-w/2, t)]],
+                 (205, 0, -L / 2), X, Y, Z, L)
+    return _svg([(P, 's'), (beam, 's')])
+
+
+def metal_more(styles):
+    """The third card: a round bar in each of the other metals."""
+    out, boxes = [], []
+    for i, st in enumerate(styles):
+        svg, box = render(Part().extrude([circle(46, 56)], (-110 + i * 110, 46, -165), X, Y, Z, 330))
+        out.append(f'<g style="{st}">{svg}</g>'); boxes.append(box)
+    x0, y0, x1, y1 = min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)
+    return f'<svg viewBox="{x0 - 20:.0f} {y0 - 20:.0f} {x1 - x0 + 40:.0f} {y1 - y0 + 40:.0f}" aria-hidden="true">{"".join(out)}</svg>'
 
 
 def revolve(p, cx, cz, prof, n=72):

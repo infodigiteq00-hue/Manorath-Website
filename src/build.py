@@ -12,9 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from data import ALSO, GROUPS, MATERIALS, STEPS  # noqa: E402
-from story import SCENES, USES, plant, routes  # noqa: E402
+from story import SCENES, USES, india, metal_more, metal_sample, plant  # noqa: E402
 
-V = '74'   # cache-busting version for css/js: bump after changing them
+V = '77'   # cache-busting version for css/js: bump after changing them
 E = html.escape
 ARR = '<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
 # a line at the bottom of each scene: how these products work together on a site
@@ -73,7 +73,17 @@ def material_css():
 
 def metals():
     return ''.join(f'<button type="button" data-metal-set="{m["key"]}" aria-pressed="{"true" if i == 0 else "false"}" style="--sw:{m["ramp"][3]}"><i></i><b>{E(m["code"])}</b><span>{E(m["name"])}</span></button>'
-                   for i, m in enumerate(MATERIALS))
+                   for i, m in enumerate(MATERIALS)) + '<a href="#more-metals" data-metal-more><i></i><b>More metals</b><span>Non-ferrous metals</span></a>'
+
+
+def pick():
+    """The metal choice: big cards that shrink into the switch as you scroll. Their labels match the switch buttons."""
+    lab = lambda sw, b, s: f'<span class="pick__lab" style="--sw:{sw}"><i></i><b>{E(b)}</b><small>{E(s)}</small></span>'
+    out = [f'<div class="pick__slot"><button type="button" class="pick__card" data-pick="{m["key"]}" style="{bands(m["ramp"])}"><span class="pick__pic">{metal_sample()}</span>{lab(m["ramp"][3], m["code"], m["name"])}</button></div>'
+           for m in MATERIALS]
+    out.append(f'<div class="pick__slot"><a class="pick__card" href="#more-metals" data-pick="more"><span class="pick__pic">{metal_more([bands(m["ramp"]) for m in ALSO])}</span>'
+               f'{lab("#c98a4b", "More metals", "Non-ferrous metals")}</a></div>')
+    return ''.join(out)
 
 
 def bands(r, n=16, var='m'):
@@ -143,10 +153,10 @@ def steps():
 
 def build_html():
     src = open(os.path.join(HERE, 'index.src.html')).read()
-    blocks = dict(v=V, arr=ARR, ticker=ticker(), story=story(), chapters=chapters(), routes=routes(), steps=steps(),
+    blocks = dict(v=V, arr=ARR, ticker=ticker(), story=story(), chapters=chapters(), india=india(), pick=pick(), sample=metal_sample(), steps=steps(),
                   metals=metals(), material_css=material_css(),
                   options=''.join(f'<option>{E(n)}</option>' for n in [m['name'] for m in MATERIALS + ALSO]),
-                  also=also(), plant=plant())
+                  also=also(), plant=plant(), metal_name=per_material(lambda m: m['code'] + ' · ' + m['name']))
     out = re.sub(r'\{\{(\w+)\}\}', lambda m: blocks[m.group(1)], src)
     open(os.path.join(ROOT, 'index.html'), 'w').write(out)
 

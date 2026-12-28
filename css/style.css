@@ -194,13 +194,17 @@ em .hc { color: color-mix(in srgb, #fff2d0 calc(var(--h) * 100%), var(--hot)); }
 .scene { position: relative; height: calc(var(--h) * 1vh); }
 .scene__stage { position: sticky; top: 0; height: 100vh; overflow: hidden; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); align-items: center; gap: 20px; padding: 90px var(--pad) 40px; }
 
-/* pan-India: one steel plate, lit slowly by the scroll */
+/* pan-India: loads of metal leave Ankleshwar and settle across one steel plate */
 .scene--source { background: var(--bg); }
 .story .scene__stage { padding-right: calc(var(--pad) + 240px); }
 .scene--source .scene__stage { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 40px; max-width: 1400px; margin: 0 auto; }
 .india { display: block; width: 100%; height: 100%; max-height: 78vh; overflow: visible; }
 .india__edge { fill: #0f1114; stroke: #0f1114; stroke-width: .8; }
-.india__edge--lit { fill: #6d5527; stroke: #6d5527; }
+.india__route { fill: none; stroke: var(--gold); stroke-width: 2; stroke-dasharray: 1; }
+.india__home { fill: var(--gold-lt); stroke: #14171b; stroke-width: 3; }
+.india text { font-family: var(--head); paint-order: stroke; stroke: #14171b; stroke-width: 4px; stroke-linejoin: round; }
+.india__from { fill: var(--gold-lt); font-size: 23px; font-weight: 700; }
+.india__city { fill: #e9ecef; font-size: 15px; font-weight: 600; }
 .india__rim { fill: none; stroke: rgba(255, 255, 255, .38); stroke-width: 1; stroke-linejoin: round; }
 .source__copy { display: grid; gap: 22px; }
 .source__copy .mono { color: var(--gold-lt); }
@@ -434,6 +438,8 @@ em .hc { color: color-mix(in srgb, #fff2d0 calc(var(--h) * 100%), var(--hot)); }
   .how__steps li::after { display: none; }
   .scene--source .scene__stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 24px; padding-bottom: 40px; }
   .india { order: -1; max-height: none; min-height: 0; }
+  .india__from { font-size: 32px; }
+  .india__city { font-size: 23px; }
   .source__sub { font-size: 17px; }
   .pick__stage { padding: 90px var(--pad) 90px; gap: 20px; }
   .pick__row { grid-template-columns: 1fr 1fr; grid-template-rows: 3fr 2fr; gap: 12px; }

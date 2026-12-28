@@ -290,8 +290,34 @@ ISLES = [[(92.8,13.5),(93.05,13.2),(92.95,12.2),(92.7,11.6),(92.6,12.3)], [(92.4
          [(73.0,8.35),(73.1,8.28),(73.0,8.2)], [(72.15,11.7),(72.25,11.6),(72.15,11.5)]]
 
 
-def india():
-    """India cut from one thick steel plate. It lies still; as you scroll the plate catches the light."""
+HOME = ('Ankleshwar', 73.0, 21.63)
+# Where the goods go: name, lon, lat, which goods, label side. Nearest first; the cities only show the spread across India.
+DROPS = [('Mumbai', 72.88, 19.07, 1, 'end'), ('Hyderabad', 78.48, 17.4, 0, 'start'), ('Raipur', 81.6, 21.25, 2, 'start'), ('Delhi', 77.2, 28.6, 3, 'start'),
+         ('Kochi', 76.4, 10.0, 2, 'end'), ('Chennai', 80.2, 13.1, 1, 'start'), ('Jammu', 74.9, 32.7, 0, 'end'), ('Kolkata', 88.3, 22.6, 3, 'start'), ('Guwahati', 91.7, 26.1, 0, 'middle')]
+
+
+def goods():
+    """Four small loads: a bundle of pipe, a coil, I-beams, a stack of sheet. Each centred on its foot, about 60 units wide."""
+    pipe, coil, beam, sheet = Part(), Part(), Part(), Part()
+    for x, y in ((-62, 60), (62, 60), (0, 167)):
+        pipe.extrude([[(u + x, v + y) for u, v in circle(60, 24)], [(u + x, v + y) for u, v in circle(44, 24)]], (0, 0, -190), X, Y, Z, 380)
+    coil.extrude([circle(135, 48), circle(62, 32)], (0, 135, -85), X, Y, Z, 170)
+    w, h, t = 130, 170, 26
+    for cx in (-80, 80):
+        beam.extrude([[(cx + u, v) for u, v in [(-w/2, 0), (w/2, 0), (w/2, t), (t/2, t), (t/2, h - t), (w/2, h - t), (w/2, h), (-w/2, h), (-w/2, h - t), (-t/2, h - t), (-t/2, t), (-w/2, t)]]],
+                     (0, 0, -190), X, Y, Z, 380)
+    for i in range(4):
+        sheet.extrude([rect(300, 22, 0, i * 32 + 11)], (0, 0, -180), X, Y, Z, 360)
+    out = ''
+    for i, part in enumerate((pipe, coil, beam, sheet)):
+        svg, (x0, y0, x1, y1) = render(part)
+        k = 58 / max(x1 - x0, y1 - y0)
+        out += f'<g id="in-g{i}" transform="scale({k:.4f}) translate({-(x0 + x1) / 2:.1f} {-y1:.1f})">{svg}</g>'
+    return out
+
+
+def india(style):
+    """India cut from one thick steel plate. As you scroll, loads of metal leave Ankleshwar and settle across the country."""
     rnd = random.Random(3)
     k = 22
     def rough(pts, rounds, amp):                                        # small breaks between the traced points, like a real coast
@@ -302,23 +328,32 @@ def india():
                 out += [(x0, y0), ((x0 + x1) / 2 - (y1 - y0) * d, (y0 + y1) / 2 + (x1 - x0) * d)]
             pts = out
         return pts
+    def at(lon, lat):
+        x, y = (lon - 82) * math.cos(math.radians(22)) * k, -(lat - 22) * k
+        return x + y * 0.10, y * 0.94                                   # leaned back a little
     def path(pts):
-        q = []
-        for lon, lat in pts:
-            x, y = (lon - 82) * math.cos(math.radians(22)) * k, -(lat - 22) * k
-            q.append(f'{x + y * 0.10:.1f} {y * 0.94:.1f}')              # leaned back a little
-        return 'M' + 'L'.join(q) + 'Z'
+        return 'M' + 'L'.join('%.1f %.1f' % at(*q) for q in pts) + 'Z'
     d = path(rough(INDIA, 2, 0.11))
     isles = ''.join(path(i) for i in ISLES)
     edge = ''.join(f'<use href="#in-main" y="{y}"/>' for y in range(18, 0, -2)) + '<use href="#in-isles" y="4"/>'
-    return (f'<svg class="india" viewBox="-345 -350 690 740" aria-hidden="true"><defs><path id="in-main" d="{d}"/><path id="in-isles" d="{isles}"/><g id="in-shape"><use href="#in-main"/><use href="#in-isles"/></g>'
-            '<linearGradient id="in-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343a42"/><stop offset="1" stop-color="#1d2126"/></linearGradient>'
-            '<linearGradient id="in-lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f5f7"/><stop offset=".35" stop-color="#b9c0c8"/><stop offset=".6" stop-color="#dfe3e7"/><stop offset="1" stop-color="#7e8791"/></linearGradient>'
-            '<pattern id="in-brush" width="240" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)"><path d="M0 1H240M30 3.5H210M0 5.5H150" stroke="#fff" stroke-opacity=".10" stroke-width=".8"/><path d="M0 2.4H180M70 4.6H240" stroke="#000" stroke-opacity=".07" stroke-width=".8"/></pattern></defs>'
-            f'<g class="india__edge">{edge}</g><g class="india__edge india__edge--lit" data-a="0.05" data-w="0.6">{edge}</g>'
-            '<use href="#in-shape" fill="url(#in-dark)"/>'
-            '<use href="#in-shape" fill="url(#in-lit)" data-a="0.05" data-w="0.6"/>'
-            '<use href="#in-shape" class="india__rim"/><use href="#in-shape" fill="url(#in-brush)"/></svg>')
+    hx, hy = at(*HOME[1:])
+    lines, loads = '', []
+    for i, (name, lon, lat, g, side) in enumerate(DROPS):
+        x, y = at(lon, lat)
+        far = math.hypot(x - hx, y - hy)
+        cx, cy = (hx + x) / 2, (hy + y) / 2 - far * 0.22                # the route rises a little, like a throw
+        a, w = round(0.03 + i * 0.065, 3), 0.36
+        lines += f'<path class="india__route" pathLength="1" d="M{hx:.1f} {hy:.1f}Q{cx:.1f} {cy:.1f} {x:.1f} {y:.1f}" data-draw data-a="{a}" data-w="{w}"/>'
+        tx, ty = {'start': (x + 36, y - 8), 'end': (x - 36, y - 8), 'middle': (x, y + 20)}[side]
+        loads.append((y, f'<g data-route="{hx:.1f} {hy:.1f} {cx:.1f} {cy:.1f} {x:.1f} {y:.1f}" data-a="{a}" data-w="{w}" transform="translate({x:.1f} {y:.1f})"><use href="#in-g{g}" y="6"/></g>'
+                         f'<text class="india__city" x="{tx:.1f}" y="{ty:.1f}" text-anchor="{side}" data-a="{a + w - 0.08:.3f}" data-w="0.1">{name}</text>'))
+    loads = ''.join(m for _, m in sorted(loads))                        # south in front of north
+    return (f'<svg class="india" style="{style}" viewBox="-345 -350 690 740" aria-hidden="true"><defs><path id="in-main" d="{d}"/><path id="in-isles" d="{isles}"/><g id="in-shape"><use href="#in-main"/><use href="#in-isles"/></g>{goods()}'
+            f'<radialGradient id="in-lit" gradientUnits="userSpaceOnUse" cx="{hx:.0f}" cy="{hy:.0f}" r="480"><stop offset="0" stop-color="#5d6670"/><stop offset=".45" stop-color="#3d444d"/><stop offset="1" stop-color="#282d34"/></radialGradient>'
+            '<pattern id="in-brush" width="240" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)"><path d="M0 1H240M30 3.5H210M0 5.5H150" stroke="#fff" stroke-opacity=".06" stroke-width=".8"/><path d="M0 2.4H180M70 4.6H240" stroke="#000" stroke-opacity=".08" stroke-width=".8"/></pattern></defs>'
+            f'<g class="india__edge">{edge}</g><use href="#in-shape" fill="url(#in-lit)"/><use href="#in-shape" fill="url(#in-brush)"/><use href="#in-shape" class="india__rim"/>'
+            f'{lines}{loads}'
+            f'<circle class="india__home" cx="{hx:.1f}" cy="{hy:.1f}" r="8"/><text class="india__from" x="{hx - 18:.1f}" y="{hy + 4:.1f}" text-anchor="end">{HOME[0]}</text></svg>')
 
 
 def metal_sample():

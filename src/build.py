@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 from data import ALSO, GROUPS, MATERIALS, STEPS  # noqa: E402
 from story import SCENES, USES, india, metal_more, metal_sample, plant  # noqa: E402
 
-V = '77'   # cache-busting version for css/js: bump after changing them
+V = '78'   # cache-busting version for css/js: bump after changing them
 E = html.escape
 ARR = '<svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
 # a line at the bottom of each scene: how these products work together on a site
@@ -153,7 +153,7 @@ def steps():
 
 def build_html():
     src = open(os.path.join(HERE, 'index.src.html')).read()
-    blocks = dict(v=V, arr=ARR, ticker=ticker(), story=story(), chapters=chapters(), india=india(), pick=pick(), sample=metal_sample(), steps=steps(),
+    blocks = dict(v=V, arr=ARR, ticker=ticker(), story=story(), chapters=chapters(), india=india(bands(MATERIALS[0]['ramp'])), pick=pick(), sample=metal_sample(), steps=steps(),
                   metals=metals(), material_css=material_css(),
                   options=''.join(f'<option>{E(n)}</option>' for n in [m['name'] for m in MATERIALS + ALSO]),
                   also=also(), plant=plant(), metal_name=per_material(lambda m: m['code'] + ' · ' + m['name']))

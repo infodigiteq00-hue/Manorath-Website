@@ -19,7 +19,7 @@ MATERIALS = [
          ramp=['#2f353d', '#5d6670', '#98a1ab', '#cdd3d9', '#eef1f4', '#ffffff'],
          bg='#eef2f6', bg2='#dde4ec'),
     dict(key='ms', code='M.S.', name='Mild Steel',
-         ramp=['#2c3137', '#474e57', '#656d77', '#858d97', '#a8afb8', '#d0d5db'],
+         ramp=['#332d2c', '#514b4b', '#696c72', '#858e98', '#a9b2bc', '#d8dde2'],
          bg='#e9e8e5', bg2='#d6d4cf'),
 ]
 

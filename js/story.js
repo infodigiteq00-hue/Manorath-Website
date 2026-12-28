@@ -20,7 +20,7 @@
     return {
       el: el, art: art, vb: vb, p: -1, scale: 1,
       parts: $$('[data-a]', el).map(function (g) {
-        return { el: g, draw: g.hasAttribute('data-draw'), a: num(g, 'a', 0), w: num(g, 'w', 1), dx: num(g, 'dx', 0), dy: num(g, 'dy', 0),
+        return { el: g, draw: g.hasAttribute('data-draw'), route: g.dataset.route && g.dataset.route.split(' ').map(Number), a: num(g, 'a', 0), w: num(g, 'w', 1), dx: num(g, 'dx', 0), dy: num(g, 'dy', 0),
           oa: num(g, 'oa', 9), ow: num(g, 'ow', 1), odx: num(g, 'odx', 0), ody: num(g, 'ody', 0) };
       }),
       items: $$('[data-at]', el),
@@ -42,6 +42,12 @@
     sc.parts.forEach(function (pt) {
       var e = ease(clamp((p - pt.a) / pt.w)), o = ease(clamp((p - pt.oa) / pt.ow));
       if (pt.draw) { pt.el.style.strokeDashoffset = (1 - e).toFixed(4); return; }
+      if (pt.route) {                                       // a load riding its route on the India map, growing as it arrives
+        var q = pt.route, u = 1 - e, m = function (i) { return (u * u * q[i] + 2 * u * e * q[i + 2] + e * e * q[i + 4]).toFixed(1); };
+        pt.el.setAttribute('transform', 'translate(' + m(0) + ' ' + m(1) + ') scale(' + (0.35 + 0.65 * e).toFixed(3) + ')');
+        pt.el.style.opacity = clamp(e * 12);
+        return;
+      }
       var x = ((1 - e) * pt.dx + o * pt.odx) * sc.scale, y = ((1 - e) * pt.dy + o * pt.ody) * sc.scale;
       pt.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
       pt.el.style.opacity = Math.min(1, e * 1.25) * (1 - o);

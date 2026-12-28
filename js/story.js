@@ -58,16 +58,29 @@
     sc.el.classList.toggle('is-done', p > 0.97);
   }
 
-  // the intro factory builds itself each time it comes into view
-  var build = story.querySelector('[data-build]');
-  if (build && 'IntersectionObserver' in window) {
-    new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (e.intersectionRatio >= 0.35) build.classList.add('is-built');
-        else if (!e.isIntersecting) build.classList.remove('is-built');
-      });
-    }, { threshold: [0, 0.35] }).observe(build);
-  } else if (build) build.classList.add('is-built');
+  /* the intro factory: the section holds still while the scroll puts the factory together, layer by layer; scrolling up takes it apart.
+     On wide screens the whole head is pinned; on phones the words scroll past and only the factory is pinned. */
+  var build = story.querySelector('[data-build]'), plantEl = build.querySelector('.story__plant'), headEl = build.querySelector('.story__head');
+  var layers = $$('.asm', plantEl), stages = $$('.story__stages li', plantEl), STEP = 0.1, FALL = 0.16, lastB = -1;
+  function placeBuild(vh) {
+    var r = build.getBoundingClientRect(), wide = window.innerWidth > 1000, top = r.top, travel = r.height - vh;
+    if (!wide) {
+      var stick = parseFloat(getComputedStyle(plantEl).top) || 0;
+      top = headEl.firstElementChild.getBoundingClientRect().bottom - stick;
+      travel = r.bottom - top - stick - plantEl.offsetHeight;
+    }
+    var lead = vh * 0.45, p = reduced ? 1 : clamp((lead - top) / Math.max(1, travel + lead));   // the ground is laid as the section arrives
+    if (Math.abs(p - lastB) < 0.0005) return;
+    lastB = p;
+    var q = p / 0.9;                                                                              // the last stretch holds the finished factory
+    layers.forEach(function (g, i) {
+      var e = ease(clamp((q - i * STEP) / FALL));
+      g.style.opacity = Math.min(1, e * 1.6);
+      g.style.transform = 'translateY(' + ((e - 1) * 220).toFixed(1) + 'px)';
+    });
+    stages.forEach(function (li) { li.classList.toggle('is-on', q >= +li.dataset.i * STEP + FALL * 0.7); });
+    plantEl.classList.toggle('is-built', q >= 0.9);
+  }
 
   var nav = story.querySelector('[data-metal-nav]'), chapters = $$('[data-chapter]', story), ticking = false;
   var bar = story.querySelector('[data-progress-bar]'), pct = story.querySelector('[data-progress]'), lastPr = -1;
@@ -125,6 +138,7 @@
     });
     // the portfolio switch shows while the product story is on screen
     var sr = story.getBoundingClientRect();
+    placeBuild(vh);
     placePick(vh);
     nav.classList.toggle('is-on', docked && sr.bottom > vh * 0.4);
     // how much of the product list has been scrolled through: first scene top → end of the story
